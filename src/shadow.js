@@ -11,7 +11,7 @@ let globalTemplate = null;
 
 export class IiifManifestSummary extends HTMLElement {
   static get observedAttributes() {
-    return ['manifest', 'listen', 'hide-inspect', 'hide-copy', 'inspect-label', 'fields', 'metadata-fields'];
+    return ['manifest', 'listen', 'hide-inspect', 'hide-copy', 'inspect-label', 'fields', 'metadata-fields', 'show-annotation-count', 'show-extensions', 'extensions', 'use-painting-thumbnail'];
   }
 
   static setTemplate(fn) {
@@ -53,7 +53,7 @@ export class IiifManifestSummary extends HTMLElement {
       } else if (name === 'inspect-label') {
         const button = this.shadowRoot.querySelector('.select-btn');
         if (button) button.textContent = getInspectLabel(newVal);
-      } else if ((name === 'fields' || name === 'metadata-fields') && !this._loading) {
+      } else if (['fields', 'metadata-fields', 'show-annotation-count', 'show-extensions', 'extensions', 'use-painting-thumbnail'].includes(name) && !this._loading) {
         this._renderData();
       }
     }
@@ -102,8 +102,9 @@ export class IiifManifestSummary extends HTMLElement {
       return;
     }
 
-    const { fields, metadata } = getCardOptions(this, d);
+    const { fields, metadata, extensions } = getCardOptions(this, d);
     const show = (field) => fields.has(field);
+    const thumbnail = d.thumbnail || (this.hasAttribute('use-painting-thumbnail') && d.paintingThumbnail);
     this.shadowRoot.innerHTML = `
       <style>
         :host {
@@ -153,6 +154,7 @@ export class IiifManifestSummary extends HTMLElement {
         .title { font-weight: 700; font-size: 15px; line-height: 1.3; }
         .summary { margin: 8px 0; font-size: 12.5px; line-height: 1.45; color: var(--iiif-fg); }
         .summary-toggle { margin-top: -4px; }
+        .extra-info { margin: 8px 0; font-size: 11px; overflow-wrap: anywhere; }
         .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin: 8px 0; padding: 8px; border-radius: 4px; background: var(--iiif-surface); font-size: 11px; }
         .meta span { display: block; color: var(--iiif-muted); }
         .footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--iiif-border); padding-top: 8px; margin-top: 8px; font-size: 11px; }
@@ -180,14 +182,16 @@ export class IiifManifestSummary extends HTMLElement {
           ${show('version') ? `<span part="badge" class="badge">${this._esc(d.version)}</span>` : ''}
           ${show('canvas-count') ? `<span part="canvases" class="canvases">${d.canvasCount} canvas(es)</span>` : ''}
         </div>` : ''}
-        ${show('label') || (show('thumbnail') && d.thumbnail) ? `<div class="body">
-          ${show('thumbnail') && d.thumbnail ? `<button type="button" class="thumb-button" data-open-lightbox aria-label="View larger thumbnail"><img part="thumb" class="thumb" src="${this._esc(d.thumbnail)}" alt=""></button>` : ''}
+        ${show('label') || (show('thumbnail') && thumbnail) ? `<div class="body">
+          ${show('thumbnail') && thumbnail ? `<button type="button" class="thumb-button" data-open-lightbox aria-label="View larger thumbnail"><img part="thumb" class="thumb" src="${this._esc(thumbnail)}" alt=""></button>` : ''}
           ${show('label') ? `<div>
             <div part="title" class="title">${this._esc(d.label)}</div>
           </div>` : ''}
         </div>` : ''}
         ${(show('summary') || d.error) && d.summary ? `<p part="summary" class="summary">${this._esc(d.summary)}</p>` : ''}
         ${(show('summary') || d.error) && d.fullSummary && d.fullSummary !== d.summary ? '<button type="button" class="summary-toggle" aria-expanded="false">Read more</button>' : ''}
+        ${show('annotation-count') && this.hasAttribute('show-annotation-count') && d.annotationCount != null ? `<div part="annotation-count" class="extra-info">Embedded annotations: ${d.annotationCount}</div>` : ''}
+        ${show('extensions') && this.hasAttribute('show-extensions') && !d.error ? `<div part="extensions" class="extra-info">Extensions / additional contexts: ${extensions.length ? extensions.map(({ value, label }) => `<span title="${this._esc(value)}">${this._esc(label)}</span>`).join(', ') : 'None declared'}</div>` : ''}
         ${
           show('metadata') && metadata?.length
             ? `<div part="meta" class="meta">${metadata
@@ -203,9 +207,9 @@ export class IiifManifestSummary extends HTMLElement {
           </div>
         </div>
       </div>
-      ${show('thumbnail') && d.thumbnail ? `<dialog class="lightbox" aria-label="Larger manifest thumbnail">
+      ${show('thumbnail') && thumbnail ? `<dialog class="lightbox" aria-label="Larger manifest thumbnail">
         <button type="button" class="lightbox-close" data-close-lightbox aria-label="Close">Close</button>
-        <img class="lightbox-image" src="${this._esc(d.thumbnail)}" alt="${this._esc(d.label)}">
+        <img class="lightbox-image" src="${this._esc(thumbnail)}" alt="${this._esc(d.label)}">
       </dialog>` : ''}
     `;
 

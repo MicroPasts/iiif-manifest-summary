@@ -65,9 +65,25 @@
         <h2 class="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400">
           2. Shadow DOM (&lt;iiif-manifest-summary&gt;)
         </h2>
-        <iiif-manifest-summary manifest="https://media.getty.edu/iiif/manifest/3/c13cef03-b7bc-43e4-ae97-cef200bb47a3" inspect-label="Open manifest"></iiif-manifest-summary>
+        <iiif-manifest-summary manifest="https://media.getty.edu/iiif/manifest/3/c13cef03-b7bc-43e4-ae97-cef200bb47a3"></iiif-manifest-summary>
       </section>
     </div>
+
+    <section class="space-y-4" aria-labelledby="cookbook-examples-title">
+      <h2 id="cookbook-examples-title" class="text-sm font-semibold">IIIF Cookbook examples</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section class="space-y-2">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400">Geographic extension</h3>
+          <p class="text-xs text-stone-600 dark:text-zinc-400">Shows the declared navPlace extension context.</p>
+          <iiif-manifest-summary manifest="https://iiif.io/api/cookbook/recipe/0154-geo-extension/manifest.json" show-extensions use-painting-thumbnail></iiif-manifest-summary>
+        </section>
+        <section class="space-y-2">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-zinc-400">Tagging annotation</h3>
+          <p class="text-xs text-stone-600 dark:text-zinc-400">Counts embedded annotations, including the painting annotation.</p>
+          <iiif-manifest-summary-tw manifest="https://iiif.io/api/cookbook/recipe/0021-tagging/manifest.json" show-annotation-count use-painting-thumbnail></iiif-manifest-summary-tw>
+        </section>
+      </div>
+    </section>
 
     <section class="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="selection-title">
       <div class="flex flex-wrap items-start justify-between gap-3">

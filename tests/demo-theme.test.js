@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 
-const demo = readFileSync(new URL('../src/demo.html', import.meta.url), 'utf8');
+const demo = readFileSync(new URL('../demo/demo.html', import.meta.url), 'utf8');
 const themeScript = demo.match(/<script>\s*([\s\S]*?)\s*<\/script>/)?.[1];
 assert.ok(themeScript, 'Demo theme script must exist');
 

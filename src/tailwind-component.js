@@ -9,7 +9,7 @@ import {
 
 export class IiifManifestSummaryTailwind extends HTMLElement {
   static get observedAttributes() {
-    return ['hide-inspect', 'hide-copy', 'inspect-label', 'fields', 'metadata-fields'];
+    return ['hide-inspect', 'hide-copy', 'inspect-label', 'fields', 'metadata-fields', 'show-annotation-count', 'show-extensions', 'extensions', 'use-painting-thumbnail'];
   }
 
   static classes = {
@@ -52,7 +52,7 @@ export class IiifManifestSummaryTailwind extends HTMLElement {
     } else if (name === 'inspect-label') {
       const button = this.querySelector('[data-iiif-select]');
       if (button) button.textContent = getInspectLabel(newVal);
-    } else if ((name === 'fields' || name === 'metadata-fields') && !this._loading) {
+    } else if (['fields', 'metadata-fields', 'show-annotation-count', 'show-extensions', 'extensions', 'use-painting-thumbnail'].includes(name) && !this._loading) {
       this._renderData();
     }
   }
@@ -85,8 +85,9 @@ export class IiifManifestSummaryTailwind extends HTMLElement {
     const d = this._data;
     if (!d) return;
     const c = IiifManifestSummaryTailwind.classes;
-    const { fields, metadata } = getCardOptions(this, d);
+    const { fields, metadata, extensions } = getCardOptions(this, d);
     const show = (field) => fields.has(field);
+    const thumbnail = d.thumbnail || (this.hasAttribute('use-painting-thumbnail') && d.paintingThumbnail);
     const cardClass = `${c.card} ${this.getAttribute('card-class') || ''}`.trim();
 
     this.innerHTML = `
@@ -96,9 +97,9 @@ export class IiifManifestSummaryTailwind extends HTMLElement {
           ${show('canvas-count') ? `<span class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">${d.canvasCount} canvas(es)</span>` : ''}
         </div>` : ''}
 
-        ${show('label') || (show('thumbnail') && d.thumbnail) ? `<div class="flex items-start gap-3">
-          ${show('thumbnail') && d.thumbnail ? `<button type="button" data-open-lightbox aria-label="View larger thumbnail" class="shrink-0 rounded border-0 p-0">
-            <img src="${this._esc(d.thumbnail)}" alt="" class="h-14 w-14 rounded object-cover border border-zinc-200 dark:border-zinc-700">
+        ${show('label') || (show('thumbnail') && thumbnail) ? `<div class="flex items-start gap-3">
+          ${show('thumbnail') && thumbnail ? `<button type="button" data-open-lightbox aria-label="View larger thumbnail" class="shrink-0 rounded border-0 p-0">
+            <img src="${this._esc(thumbnail)}" alt="" class="h-14 w-14 rounded object-cover border border-zinc-200 dark:border-zinc-700">
           </button>` : ''}
           ${show('label') ? `<div class="min-w-0">
             <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100 leading-snug">${this._esc(d.label)}</h3>
@@ -107,6 +108,8 @@ export class IiifManifestSummaryTailwind extends HTMLElement {
 
         ${(show('summary') || d.error) && d.summary ? `<p class="mt-2 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">${this._esc(d.summary)}</p>` : ''}
         ${(show('summary') || d.error) && d.fullSummary && d.fullSummary !== d.summary ? `<button type="button" data-iiif-summary-toggle aria-expanded="false" class="${c.btn} mt-1">Read more</button>` : ''}
+        ${show('annotation-count') && this.hasAttribute('show-annotation-count') && d.annotationCount != null ? `<div class="mt-2 break-words text-xs">Embedded annotations: ${d.annotationCount}</div>` : ''}
+        ${show('extensions') && this.hasAttribute('show-extensions') && !d.error ? `<div class="mt-2 break-words text-xs">Extensions / additional contexts: ${extensions.length ? extensions.map(({ value, label }) => `<span title="${this._esc(value)}">${this._esc(label)}</span>`).join(', ') : 'None declared'}</div>` : ''}
 
         ${
           show('metadata') && metadata?.length
@@ -127,9 +130,9 @@ export class IiifManifestSummaryTailwind extends HTMLElement {
           </div>
         </div>
       </div>
-      ${show('thumbnail') && d.thumbnail ? `<dialog data-iiif-lightbox aria-label="Larger manifest thumbnail" class="w-[min(90vw,900px)] max-h-[90vh] rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 text-zinc-900 dark:text-zinc-100 backdrop:bg-black/75">
+      ${show('thumbnail') && thumbnail ? `<dialog data-iiif-lightbox aria-label="Larger manifest thumbnail" class="w-[min(90vw,900px)] max-h-[90vh] rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 text-zinc-900 dark:text-zinc-100 backdrop:bg-black/75">
         <button type="button" data-close-lightbox aria-label="Close" class="${c.btn} float-right mb-2">Close</button>
-        <img src="${this._esc(d.thumbnail)}" alt="${this._esc(d.label)}" class="block h-auto max-h-[calc(90vh-52px)] w-full object-contain">
+        <img src="${this._esc(thumbnail)}" alt="${this._esc(d.label)}" class="block h-auto max-h-[calc(90vh-52px)] w-full object-contain">
       </dialog>` : ''}
     `;
 

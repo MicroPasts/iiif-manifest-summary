@@ -118,6 +118,44 @@ function extractThumbnail(manifest) {
   return null;
 }
 
+function extractPaintingThumbnail(manifest) {
+  const canvas = manifest?.items?.[0] || manifest?.sequences?.[0]?.canvases?.[0];
+  const annotations = Array.isArray(canvas?.items)
+    ? canvas.items.flatMap((page) => Array.isArray(page?.items) ? page.items : [])
+    : (Array.isArray(canvas?.images) ? canvas.images : []);
+  for (const annotation of annotations) {
+    const motivations = Array.isArray(annotation?.motivation) ? annotation.motivation : [annotation?.motivation];
+    if (!motivations.some((motivation) => motivation === 'painting' || motivation === 'sc:painting')) continue;
+    const bodies = Array.isArray(annotation.body) ? annotation.body : [annotation.body || annotation.resource];
+    for (const body of bodies) {
+      if (!body || (body.type !== 'Image' && body['@type'] !== 'dctypes:Image')) continue;
+      const id = body.id || body['@id'];
+      if (typeof id !== 'string' || !id.trim()) continue;
+      const services = Array.isArray(body.service) ? body.service : [body.service];
+      for (const service of services) {
+        const serviceId = service?.id || service?.['@id'];
+        const profiles = Array.isArray(service?.profile) ? service.profile : [service?.profile];
+        if (typeof serviceId === 'string' && /^https?:\/\//i.test(serviceId) &&
+            profiles.some((profile) => typeof profile === 'string' && /(?:^|\/)level[12](?:\.json)?$/i.test(profile))) {
+          return `${serviceId.replace(/\/+$/, '')}/full/200,/0/default.jpg`;
+        }
+      }
+      return id;
+    }
+  }
+  return null;
+}
+
+function extensionLabel(value) {
+  const match = value.match(/^https?:\/\/iiif\.io\/api\/extension\/(navplace|text-granularity|georef)(?:\/\d+(?:\.\d+)*)?\/context\.json$/i);
+  if (!match) return value;
+  return {
+    navplace: 'navPlace',
+    'text-granularity': 'textGranularity',
+    georef: 'geoReference',
+  }[match[1].toLowerCase()];
+}
+
 function extractCanvasCount(manifest) {
   if (Array.isArray(manifest.items)) {
     return manifest.items.filter((i) => i?.type === 'Canvas').length || manifest.items.length;
@@ -137,7 +175,44 @@ function extractMetadata(manifest) {
     }));
 }
 
-const CARD_FIELDS = ['version', 'canvas-count', 'thumbnail', 'label', 'summary', 'metadata', 'rights'];
+function extractEmbeddedAnnotationCount(manifest) {
+  const seen = new WeakSet();
+  const pending = [manifest];
+  let count = 0;
+  while (pending.length) {
+    const value = pending.pop();
+    if (!value || typeof value !== 'object' || seen.has(value)) continue;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      for (const child of value) pending.push(child);
+      continue;
+    }
+    const types = [value.type, value['@type']].flat();
+    const isAnnotation = types.some((type) =>
+      type === 'Annotation' || type === 'oa:Annotation' ||
+      type === 'http://www.w3.org/ns/oa#Annotation' ||
+      type === 'https://www.w3.org/ns/oa#Annotation');
+    const isEmbedded = Object.keys(value).some((key) =>
+      !['id', '@id', 'type', '@type', '@context'].includes(key));
+    if (isAnnotation && isEmbedded) count += 1;
+    for (const [key, child] of Object.entries(value)) {
+      if (key !== '@context') pending.push(child);
+    }
+  }
+  return count;
+}
+
+function extractExtensionContexts(manifest) {
+  const contexts = Array.isArray(manifest?.['@context'])
+    ? manifest['@context']
+    : [manifest?.['@context']];
+  return [...new Set(contexts
+    .filter((context) => typeof context === 'string')
+    .map((context) => context.trim())
+    .filter((context) => context && !/^https?:\/\/iiif\.io\/api\/presentation\/[23](?:\.\d+)?\/context\.json$/i.test(context)))];
+}
+
+const CARD_FIELDS = ['version', 'canvas-count', 'annotation-count', 'extensions', 'thumbnail', 'label', 'summary', 'metadata', 'rights'];
 
 export function getCardOptions(element, data) {
   const fieldsAttribute = element.getAttribute('fields');
@@ -154,7 +229,11 @@ export function getCardOptions(element, data) {
   const metadata = labels === null
     ? data.metadata
     : (data.allMetadata || data.metadata).filter((entry) => labels.has(entry.label.trim().toLowerCase()));
-  return { fields, metadata };
+  const suppliedExtensions = (element.getAttribute('extensions') || '')
+    .split(',').map((extension) => extension.trim()).filter(Boolean);
+  const extensions = [...new Set([...(data.extensions || []), ...suppliedExtensions])]
+    .map((value) => ({ value, label: extensionLabel(value) }));
+  return { fields, metadata, extensions };
 }
 
 export function updateActionVisibility(root, selector, hidden) {
@@ -218,7 +297,10 @@ export function summarizeManifest(manifest, manifestUri = '') {
     rights,
     rightsLabel: formatRightsLabel(rights),
     thumbnail,
+    paintingThumbnail: extractPaintingThumbnail(manifest),
     canvasCount,
+    annotationCount: extractEmbeddedAnnotationCount(manifest),
+    extensions: extractExtensionContexts(manifest),
     metadata,
     allMetadata: allMetadata.filter((entry) => entry.value),
   };
@@ -259,7 +341,10 @@ export async function fetchManifestSummary(uri) {
         rights: 'Unavailable',
         rightsLabel: 'Unavailable',
         thumbnail: null,
+        paintingThumbnail: null,
         canvasCount: 0,
+        annotationCount: null,
+        extensions: [],
         metadata: [],
         allMetadata: [],
         error: true,

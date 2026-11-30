@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { setupDemoViewer } from '../src/demo-viewer.js';
+import { setupDemoViewer } from '../demo/demo-viewer.js';
 
 test('demo sends the latest selection and theme to its viewer frame', () => {
   const handlers = {};

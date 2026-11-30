@@ -1,6 +1,6 @@
 # IIIF Manifest Summary Card
 
-Zero-dependency JavaScript web components for displaying compact summaries of IIIF Presentation API v2 and v3 manifests. The components show the manifest title, summary, rights/license, thumbnail, canvas count, and up to four metadata fields without loading a heavy IIIF viewer.
+Zero-dependency JavaScript web components for displaying compact summaries of IIIF Presentation API v2 and v3 manifests. Show the manifest title, summary, rights/license, thumbnail, canvas count, and up to four metadata fields without loading a heavy IIIF viewer. Optionally show embedded annotation counts and declared extension contexts.
 
 Package: `@micropasts/iiif-manifest-summary`
 
@@ -15,6 +15,7 @@ Package: `@micropasts/iiif-manifest-summary`
   - [Shadow DOM component](#iiif-manifest-summary--shadow-dom)
   - [Tailwind/light DOM component](#iiif-manifest-summary-tw--tailwindlight-dom)
   - [Display configuration](#display-configuration)
+  - [Optional annotations and extensions](#optional-annotations-and-extensions)
 - [Listening to external selection events](#listening-to-external-selection-events)
 - [Selection event](#selection-event)
 - [Public methods](#public-methods)
@@ -28,6 +29,7 @@ Package: `@micropasts/iiif-manifest-summary`
   - [`stripHtml`](#striphtmlvalue)
   - [`formatRightsLabel`](#formatrightslabelrights)
 - [Demo](#demo)
+- [Architecture](#architecture)
 - [Build](#build)
 - [Publishing](#publishing)
 - [Browser support](#browser-support)
@@ -43,6 +45,7 @@ Package: `@micropasts/iiif-manifest-summary`
 - Named shadow-DOM and Tailwind CSS/light-DOM components
 - Fetches manifests with the browser `fetch()` API
 - Shared in-memory fetch and summary cache
+- Optional counts of embedded annotations and display of extension contexts
 - Loading and fetch-error states
 - HTML-safe plain-text summaries and metadata
 - Long descriptions have a compact preview and an accessible read-more control
@@ -62,12 +65,17 @@ Package: `@micropasts/iiif-manifest-summary`
 npm install @micropasts/iiif-manifest-summary
 ```
 
-ESM usage:
+Import the package in an application with a bundler or import map, then add a
+card with a manifest URL:
 
 ```html
 <script type="module">
   import '@micropasts/iiif-manifest-summary';
 </script>
+
+<iiif-manifest-summary
+  manifest="https://example.org/iiif/manifest.json"
+></iiif-manifest-summary>
 ```
 
 ### CDN
@@ -97,6 +105,10 @@ CDNs do not rewrite package subpath exports. When importing individual source ex
 
 ## Components
 
+Choose the shadow-DOM component for built-in, isolated styling, or the light-DOM
+component when your application supplies Tailwind CSS. Both use the same
+normalization, cache, events, and display options.
+
 ### `<iiif-manifest-summary>` — Shadow DOM
 
 The default component renders inside an open shadow root and is isolated from page styles.
@@ -120,8 +132,12 @@ It is registered globally under `iiif-manifest-summary` when it is not already d
 | `hide-inspect` | No | Boolean attribute | Hides the Inspect button in the built-in template; omitted by default. |
 | `inspect-label` | No | Text | Label for the Inspect button; defaults to `Inspect`. |
 | `hide-copy` | No | Boolean attribute | Hides the Copy URI button in the built-in template; omitted by default. |
-| `fields` | No | Comma-separated field names | Card sections to display; omitted displays all sections. See [Display configuration](#display-configuration). |
+| `fields` | No | Comma-separated field names | Card sections to display; omitted displays all enabled sections. See [Display configuration](#display-configuration). |
 | `metadata-fields` | No | Comma-separated metadata labels | Metadata entries to display; omitted displays the first four manifest entries with values. See [Display configuration](#display-configuration). |
+| `show-annotation-count` | No | Boolean attribute | Shows the count of embedded annotations, including painting annotations. |
+| `show-extensions` | No | Boolean attribute | Shows additional context URIs and host-supplied extension names. |
+| `extensions` | No | Comma-separated names | Adds host-supplied extension names to the extension display. |
+| `use-painting-thumbnail` | No | Boolean attribute | Uses an embedded painting image when no thumbnail is declared. |
 
 #### CSS custom properties
 
@@ -165,6 +181,8 @@ The built-in template exposes the following parts for `::part(...)` styling:
 | `summary` | Summary text |
 | `meta` | Metadata grid |
 | `rights` | Rights or licence badge |
+| `annotation-count` | Embedded annotation count, when enabled |
+| `extensions` | Extension contexts and names, when enabled |
 
 ```css
 iiif-manifest-summary::part(card) {
@@ -231,15 +249,55 @@ It is registered globally under `iiif-manifest-summary-tw` when it is not alread
 | `hide-inspect` | No | Boolean attribute | Hides the Inspect button; omitted by default. |
 | `inspect-label` | No | Text | Label for the Inspect button; defaults to `Inspect`. |
 | `hide-copy` | No | Boolean attribute | Hides the Copy URI button; omitted by default. |
-| `fields` | No | Comma-separated field names | Card sections to display; omitted displays all sections. |
+| `fields` | No | Comma-separated field names | Card sections to display; omitted displays all enabled sections. |
 | `metadata-fields` | No | Comma-separated metadata labels | Metadata entries to display; omitted displays the first four manifest entries with values. |
+| `show-annotation-count` | No | Boolean attribute | Shows the count of embedded annotations, including painting annotations. |
+| `show-extensions` | No | Boolean attribute | Shows additional context URIs and host-supplied extension names. |
+| `extensions` | No | Comma-separated names | Adds host-supplied extension names to the extension display. |
+| `use-painting-thumbnail` | No | Boolean attribute | Uses an embedded painting image when no thumbnail is declared. |
+
+The component's `dark:` utilities follow the host application's Tailwind dark-mode
+configuration. With Tailwind's default media-based strategy, they automatically
+follow the system color scheme, including changes while the page is open. If the
+application configures a class- or selector-based dark variant instead, the
+application is responsible for updating that selector; the component does not
+change the page's theme.
+
+Ensure Tailwind scans the component's source (including dependencies if installed
+from npm), or otherwise includes its utility classes in the generated CSS. For
+example, Tailwind v3 can include
+`./node_modules/@micropasts/iiif-manifest-summary/src/tailwind-component.js` in its
+`content` configuration; Tailwind v4 can register the same file with `@source`.
+If upgrading from an earlier version, update any source-scanning path that
+references `src/tailwind.js`. The component is not a Tailwind configuration file:
+do not import or register it as one. Its package subpath remains
+`@micropasts/iiif-manifest-summary/tailwind`.
+The demo uses a class-based variant, follows system changes until its theme toggle
+is used, and then preserves the chosen theme in local storage. It also sets the
+shadow component's `theme` attribute to match the selected demo theme. In other
+applications, set that attribute when using an explicit page theme; the shadow
+component does not automatically follow an ancestor's `dark` class.
+
+#### Static Tailwind classes
+
+The Tailwind component's default class groups are available as `IiifManifestSummaryTailwind.classes` and can be overridden before rendering:
+
+```js
+import { IiifManifestSummaryTailwind } from '@micropasts/iiif-manifest-summary';
+
+IiifManifestSummaryTailwind.classes.card =
+  'rounded-lg border border-slate-300 bg-white p-4';
+IiifManifestSummaryTailwind.classes.btn =
+  'rounded border px-2 py-1 text-xs';
+```
 
 ### Display configuration
 
 The following options work on both component variants. They control the built-in
-templates, not custom shadow-DOM templates. By default all card sections and both
-buttons are shown. Adding or removing these attributes after loading updates the
-display without fetching the manifest again. Changing `fields` or
+templates, not custom shadow-DOM templates. By default the standard card sections
+and both buttons are shown; annotations and extensions are opt-in. Adding or
+removing these attributes after loading updates the display without fetching
+the manifest again. Changing `fields` or
 `metadata-fields` re-renders the card and resets any expanded description or
 open lightbox.
 
@@ -281,13 +339,15 @@ Use `fields` to select the card sections (case-insensitive, comma-separated):
 | --- | --- |
 | `version` | IIIF version badge |
 | `canvas-count` | Number of canvases |
+| `annotation-count` | Number of embedded annotations, when `show-annotation-count` is present |
+| `extensions` | Additional contexts and names, when `show-extensions` is present |
 | `thumbnail` | Thumbnail and its lightbox, when available |
 | `label` | Manifest title |
 | `summary` | Description and its Read more control, when available |
 | `metadata` | Metadata entries selected by `metadata-fields` |
 | `rights` | Rights or licence badge |
 
-Omitting `fields` displays every section; an empty `fields=""` displays none.
+Omitting `fields` displays every enabled section; an empty `fields=""` displays none.
 Unknown field names are ignored and reported in the browser console. Fetch errors
 are always displayed even when `summary` is excluded. Button visibility is
 independent of `fields`; hiding a section does not alter the Inspect event data.
@@ -310,40 +370,75 @@ shows no entries. Commas separate labels, so labels containing commas cannot be
 selected with this attribute. `metadata-fields` has no visible effect unless
 `metadata` is included in `fields`. Removing either attribute restores its default.
 
-The component's `dark:` utilities follow the host application's Tailwind dark-mode
-configuration. With Tailwind's default media-based strategy, they automatically
-follow the system color scheme, including changes while the page is open. If the
-application configures a class- or selector-based dark variant instead, the
-application is responsible for updating that selector; the component does not
-change the page's theme.
+### Optional annotations and extensions
 
-Ensure Tailwind scans the component's source (including dependencies if installed
-from npm), or otherwise includes its utility classes in the generated CSS. For
-example, Tailwind v3 can include
-`./node_modules/@micropasts/iiif-manifest-summary/src/tailwind-component.js` in its
-`content` configuration; Tailwind v4 can register the same file with `@source`.
-If upgrading from an earlier version, update any source-scanning path that
-references `src/tailwind.js`. The component is not a Tailwind configuration file:
-do not import or register it as one. Its package subpath remains
-`@micropasts/iiif-manifest-summary/tailwind`.
-The demo uses a class-based variant, follows system changes until its theme toggle
-is used, and then preserves the chosen theme in local storage. It also sets the
-shadow component's `theme` attribute to match the selected demo theme. In other
-applications, set that attribute when using an explicit page theme; the shadow
-component does not automatically follow an ancestor's `dark` class.
+Both components can opt into these indicators independently:
 
-#### Static Tailwind classes
-
-The Tailwind component's default class groups are available as `IiifManifestSummaryTailwind.classes` and can be overridden before rendering:
-
-```js
-import { IiifManifestSummaryTailwind } from '@micropasts/iiif-manifest-summary';
-
-IiifManifestSummaryTailwind.classes.card =
-  'rounded-lg border border-slate-300 bg-white p-4';
-IiifManifestSummaryTailwind.classes.btn =
-  'rounded border px-2 py-1 text-xs';
+```html
+<iiif-manifest-summary
+  manifest="https://example.org/iiif/manifest.json"
+  show-annotation-count
+  show-extensions
+  extensions="Custom extension, Another extension"
+></iiif-manifest-summary>
 ```
+
+For real examples, the [IIIF Cookbook geographic extension manifest](https://iiif.io/api/cookbook/recipe/0154-geo-extension/manifest.json)
+declares the navPlace context, and the [tagging annotation manifest](https://iiif.io/api/cookbook/recipe/0021-tagging/manifest.json)
+contains two embedded annotations, including one painting annotation:
+
+```html
+<iiif-manifest-summary
+  manifest="https://iiif.io/api/cookbook/recipe/0154-geo-extension/manifest.json"
+  show-extensions
+  use-painting-thumbnail
+></iiif-manifest-summary>
+
+<iiif-manifest-summary-tw
+  manifest="https://iiif.io/api/cookbook/recipe/0021-tagging/manifest.json"
+  show-annotation-count
+  use-painting-thumbnail
+></iiif-manifest-summary-tw>
+```
+
+`show-annotation-count` counts embedded objects typed as Web Annotations,
+including painting annotations, in the supplied v2 or v3 manifest. A typed
+object with only an ID, type, and context is treated as a reference, not an
+embedded annotation. The count is labeled **Embedded annotations**: referenced
+annotation pages are not fetched, so it may be smaller than the total number
+associated with the manifest. Repeated references to the same JavaScript object
+are counted once; separate embedded objects are counted separately.
+
+`show-extensions` lists string URIs in the manifest's top-level `@context`,
+excluding the IIIF Presentation v2/v3 context, alongside any comma-separated
+names supplied through `extensions`. Duplicate strings are shown once. These
+are declarations, not proof that an extension is used: additional contexts
+can represent other vocabularies, inline contexts are not inspected, and
+undeclared extensions cannot be detected. The component does not fetch or resolve
+context documents. See the [IIIF extension registry](https://iiif.io/api/extension/).
+Known navPlace, text granularity, and georeference context URIs are displayed
+as `navPlace`, `textGranularity`, and `geoReference`, with the original URI
+available in the label's tooltip. Other context URIs remain unchanged. The
+JavaScript summary's `extensions` array always retains the original URIs.
+
+`use-painting-thumbnail` displays a painting image from the first embedded
+canvas when no manifest or canvas thumbnail is available. For declared level 1
+or 2 IIIF Image Services it requests a 200-pixel-wide image; otherwise it uses
+the image body's URL, which could be large. It does not fetch external
+annotation pages. The fallback is opt-in and does not replace an existing
+thumbnail. Its image is also used in the thumbnail lightbox. These Cookbook
+manifests do not supply descriptive metadata fields, so no metadata is invented.
+
+Both indicators are hidden by default. Their boolean attributes follow the usual
+HTML rules, so `show-extensions="false"` still enables the display. A `fields`
+filter must include `annotation-count` and/or `extensions` for enabled
+indicators to appear. Changing these attributes, `extensions`, or
+`use-painting-thumbnail` re-renders the
+card without fetching again, resetting expanded descriptions and open
+lightboxes. On fetch failure neither indicator is displayed. Custom shadow
+templates can use `summary.annotationCount` and `summary.extensions` directly;
+host-supplied names are a built-in template option and do not modify the cached
+summary.
 
 ## Listening to external selection events
 
@@ -443,7 +538,10 @@ The returned shape is:
   rights: 'http://creativecommons.org/licenses/by/4.0/',
   rightsLabel: 'CC BY 4.0',
   thumbnail: 'https://example.org/thumbnail.jpg',
+  paintingThumbnail: 'https://example.org/image/full/200,/0/default.jpg',
   canvasCount: 12,
+  annotationCount: 3,
+  extensions: ['http://iiif.io/api/extension/navplace/context.json'],
   metadata: [
     { label: 'Repository', value: 'Example Archive' },
   ],
@@ -462,7 +560,12 @@ The normalizer:
 - Returns the full plain-text description in `fullSummary` and a preview of at most 220 characters in `summary` (shortened at a word boundary when possible)
 - Uses v3 `rights`, or v2 `license`
 - Checks a v3 manifest thumbnail, v2 sequence thumbnail, or v3 first-canvas thumbnail
+- Separately exposes the first embedded canvas's painting image as
+  `paintingThumbnail` for the opt-in display fallback
 - Counts `items` that are canvases or falls back to v2 sequence canvases
+- Counts embedded Web Annotation objects in `annotationCount` and returns
+  top-level additional context URI strings in `extensions`; see
+  [Optional annotations and extensions](#optional-annotations-and-extensions)
 - `metadata` includes entries with values from the first four manifest metadata entries;
   `allMetadata` includes all entries with values for explicit label selection
 
@@ -489,7 +592,10 @@ The request sends `Accept: application/json`. Concurrent requests for the same U
   fullSummary: 'Unable to load manifest (HTTP 404).',
   rights: 'Unavailable',
   thumbnail: null,
+  paintingThumbnail: null,
   canvasCount: 0,
+  annotationCount: null,
+  extensions: [],
   metadata: [],
   error: true,
 }
@@ -570,7 +676,66 @@ npm run dev
 
 This builds `dist/` and `docs/`, then serves the demo directory on a local development server.
 
-Open the demo to compare the Tailwind light-DOM component with the shadow-DOM component. Select **Inspect** on either card to load its manifest in an embedded `@micropasts/iiif-viewer`. The viewer is loaded on demand from jsDelivr and follows the demo theme; it requires network access to the CDN, the selected manifest, and its image services. Manifest and image servers must allow browser access.
+Demo source files live in `demo/`; the build copies them into the deployable
+`docs/` directory. Library source remains in `src/`.
+
+Open the demo to compare the Tailwind light-DOM component with the shadow-DOM component and see the IIIF Cookbook annotation and geographic extension examples. Select **Inspect** on any card to load its manifest in an embedded `@micropasts/iiif-viewer`. The viewer is loaded on demand from esm.sh and follows the demo theme; it requires network access to the CDN, the selected manifest, and its image services. Manifest and image servers must allow browser access.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Host["Host Web Application"]
+        App["Application / Demo Page"]
+        Theme["Theme & configuration"]
+        Shadow["&lt;iiif-manifest-summary&gt;<br/>Shadow DOM component"]
+        Tailwind["&lt;iiif-manifest-summary-tw&gt;<br/>Tailwind / light DOM component"]
+        Custom["Custom template support"]
+    end
+
+    subgraph Core["JavaScript API and Core"]
+        Fetch["fetchManifestSummary"]
+        Cache["In-memory summary cache<br/>and in-flight requests"]
+        Normalize["IIIF v2/v3 normalizer"]
+        Extract["Titles, summaries, metadata, rights,<br/>thumbnails, counts, extension contexts"]
+        Utilities["Copy URI · HTML stripping<br/>rights formatting · events"]
+    end
+
+    subgraph External["External Resources"]
+        API["IIIF Manifest endpoints"]
+        Bundle["Bundled ESM / IIFE library"]
+    end
+
+    subgraph DemoViewer["Optional Demo Viewer"]
+        Parent["Demo page"]
+        Bridge["postMessage bridge"]
+        Frame["Viewer iframe"]
+        Viewer["@micropasts/iiif-viewer"]
+    end
+
+    App --> Shadow
+    App --> Tailwind
+    Theme --> Shadow
+    Shadow --> Custom
+    Shadow --> Fetch
+    Tailwind --> Fetch
+    Fetch <--> Cache
+    Fetch -->|"Browser fetch with JSON Accept header"| API
+    API -->|"IIIF Presentation v2/v3 JSON"| Fetch
+    Fetch --> Normalize
+    Normalize --> Extract
+    Extract --> Shadow
+    Extract --> Tailwind
+    Utilities --> Shadow
+    Utilities --> Tailwind
+    Shadow -->|"composed heritage:select event"| Parent
+    Tailwind -->|"composed heritage:select event"| Parent
+    Parent --> Bridge
+    Bridge -->|"Selected manifest URI and theme"| Frame
+    Frame --> Viewer
+    Viewer -->|"Load manifest"| API
+    Bundle -->|"Distributed package"| Host
+```
 
 ## Build
 
