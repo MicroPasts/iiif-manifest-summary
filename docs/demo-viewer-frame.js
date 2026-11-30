@@ -1,5 +1,4 @@
-const VIEWER_MODULE = 'https://cdn.jsdelivr.net/npm/@micropasts/iiif-viewer@1.0.4/dist/iiif-viewer.js';
-const VIEWER_CSS = 'https://cdn.jsdelivr.net/npm/@micropasts/iiif-viewer@1.0.4/dist/iiif-viewer.css';
+const VIEWER_MODULE = 'https://esm.sh/@micropasts/iiif-viewer@latest?bundle';
 const origin = location.origin;
 let viewer;
 let theme = 'light';
@@ -11,22 +10,13 @@ function sendStatus(message) {
 }
 
 async function createViewer() {
-  const stylesheet = document.createElement('link');
-  stylesheet.rel = 'stylesheet';
-  stylesheet.href = VIEWER_CSS;
-  const stylesheetReady = new Promise((resolve, reject) => {
-    stylesheet.addEventListener('load', resolve, { once: true });
-    stylesheet.addEventListener('error', () => reject(new Error('Unable to load viewer styles.')), { once: true });
+  const { IIIFViewer } = await import(VIEWER_MODULE);
+  return new IIIFViewer(document.getElementById('viewer'), {
+    theme,
+    height: '600px',
+    showUrlInput: false,
+    summaryCollapseLength: 300,
   });
-  document.head.appendChild(stylesheet);
-  try {
-    const [{ IIIFViewer }] = await Promise.all([import(VIEWER_MODULE), stylesheetReady]);
-    return new IIIFViewer(document.getElementById('viewer'), { theme, height: '600px', showUrlInput: false, summaryCollapseLength: 300,   showUrlInput: false,
- });
-  } catch (error) {
-    stylesheet.remove();
-    throw error;
-  }
 }
 
 async function processSelections() {
