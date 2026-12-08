@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Installation — IIIF Manifest Summary Card Docs</title>
+    <meta name="description" content="Import the package in an application with a bundler or import map, then add a
+card with a manifest URL:" />
+    <link rel="stylesheet" href="./docs.css" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('iiif-demo-theme');
+          var isDark = t === 'dark' || (t !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to documentation content</a>
+    <div id="docs-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          id="docs-menu-toggle"
+          type="button"
+          class="btn menu-toggle"
+          aria-expanded="false"
+          aria-controls="docs-sidebar"
+          aria-label="Toggle documentation navigation"
+        >
+          Menu
+        </button>
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">IMS</span>
+          <span>IIIF Manifest Summary</span>
+          <span class="brand-badge">Docs</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <div class="search-wrap">
+          <label class="sr-only" for="docs-search-input">Search documentation</label>
+          <input
+            id="docs-search-input"
+            type="search"
+            class="search-input"
+            placeholder="Search docs (press /)…"
+            autocomplete="off"
+          />
+          <div id="docs-search-results" class="search-results" role="region" aria-label="Search results"></div>
+        </div>
+        <button id="docs-theme-toggle" type="button" class="btn" aria-pressed="false">Dark</button>
+        <a class="btn" href="../playground.html">Playground</a>
+        <a class="btn btn-primary" href="../index.html">Launch Live Demo</a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav id="docs-sidebar" class="sidebar" aria-label="Documentation sections">
+        <div class="sidebar-label">Guide</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="./index.html">Overview &amp; Features</a></li>
+<li><a class="nav-link" href="./installation.html" aria-current="page">Installation</a></li>
+<li><a class="nav-link" href="./components.html">Components</a></li>
+<li><a class="nav-link" href="./listening-to-external-selection-events.html">Listening to external selection events</a></li>
+<li><a class="nav-link" href="./selection-event.html">Selection event</a></li>
+<li><a class="nav-link" href="./public-methods.html">Public methods</a></li>
+<li><a class="nav-link" href="./javascript-api.html">JavaScript API</a></li>
+<li><a class="nav-link" href="./configuration-playground.html">Configuration Playground</a></li>
+<li><a class="nav-link" href="./demo.html">Demo</a></li>
+<li><a class="nav-link" href="./architecture.html">Architecture</a></li>
+<li><a class="nav-link" href="./build.html">Build</a></li>
+<li><a class="nav-link" href="./publishing.html">Publishing</a></li>
+<li><a class="nav-link" href="./browser-support.html">Browser support</a></li>
+<li><a class="nav-link" href="./license.html">License</a></li>
+        </ul>
+      </nav>
+
+      <main id="main-content" class="content">
+        <div class="page-eyebrow">IIIF Manifest Summary Guide</div>
+        <h1>Installation</h1>
+        
+        <h3 id="npm">npm<a class="heading-anchor" href="#npm" aria-label="Link to npm">#</a></h3>
+<div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy bash code snippet">Copy</button></div><pre tabindex="0"><code class="language-bash">npm install @micropasts/iiif-manifest-summary</code></pre></div>
+<p>Import the package in an application with a bundler or import map, then add a card with a manifest URL:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">html</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy html code snippet">Copy</button></div><pre tabindex="0"><code class="language-html">&lt;script type=&quot;module&quot;&gt;
+  import &#39;@micropasts/iiif-manifest-summary&#39;;
+&lt;/script&gt;
+
+&lt;iiif-manifest-summary
+  manifest=&quot;https://example.org/iiif/manifest.json&quot;
+&gt;&lt;/iiif-manifest-summary&gt;</code></pre></div>
+<h3 id="cdn">CDN<a class="heading-anchor" href="#cdn" aria-label="Link to CDN">#</a></h3>
+<p>The IIFE build exposes <code>window.IiifManifestSummaryLib</code>:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">html</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy html code snippet">Copy</button></div><pre tabindex="0"><code class="language-html">&lt;script src=&quot;https://cdn.jsdelivr.net/npm/@micropasts/iiif-manifest-summary/dist/iiif-manifest-summary.iife.js&quot;&gt;&lt;/script&gt;
+
+&lt;iiif-manifest-summary
+  manifest=&quot;https://example.org/iiif/manifest.json&quot;
+&gt;&lt;/iiif-manifest-summary&gt;</code></pre></div>
+<p>The ESM build can also be loaded directly:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">html</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy html code snippet">Copy</button></div><pre tabindex="0"><code class="language-html">&lt;script type=&quot;module&quot;&gt;
+  import {
+    IiifManifestSummary,
+    IiifManifestSummaryTailwind,
+  } from &#39;https://cdn.jsdelivr.net/npm/@micropasts/iiif-manifest-summary/dist/iiif-manifest-summary.esm.js&#39;;
+&lt;/script&gt;</code></pre></div>
+<p>CDNs do not rewrite package subpath exports. When importing individual source exports, use an npm-aware environment or configure the appropriate source/specifier paths.</p>
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="./index.html"><span class="pager-dir">← Previous</span><span class="pager-title">Overview &amp; Features</span></a><a class="pager-link next" href="./components.html"><span class="pager-dir">Next →</span><span class="pager-title">Components</span></a></nav>
+        <footer class="docs-footer">
+          <span>Synced automatically from <code>README.md</code> · <code>@micropasts/iiif-manifest-summary</code></span>
+          <span class="docs-footer-links">
+            <a href="../playground.html">Configuration Playground</a>
+            <a href="../index.html">Open Live Demo →</a>
+          </span>
+        </footer>
+      </main>
+
+      <aside class="toc" aria-label="On this page"><div class="sidebar-label">On This Page</div><ul class="toc-list"><li class="toc-item depth-3"><a href="#npm">npm</a></li><li class="toc-item depth-3"><a href="#cdn">CDN</a></li></ul></aside>
+    </div>
+
+    <script src="./docs.js"></script>
+  </body>
+</html>

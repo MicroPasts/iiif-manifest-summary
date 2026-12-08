@@ -47,10 +47,20 @@
           Display compact manifest cards with title, summary, rights, canvas counts, and metadata without loading a heavy viewer.
         </p>
       </div>
-      <button id="theme-toggle" type="button"
-        class="rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-stone-800 dark:text-zinc-200 px-3 py-1.5 text-xs font-medium hover:bg-stone-100 dark:hover:bg-zinc-800">
-        Toggle Dark Mode
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="./playground.html"
+          class="rounded-md border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 px-3 py-1.5 text-xs font-medium hover:bg-sky-100 dark:hover:bg-sky-900/60">
+          Configuration Playground
+        </a>
+        <a href="./guide/index.html"
+          class="rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-stone-800 dark:text-zinc-200 px-3 py-1.5 text-xs font-medium hover:bg-stone-100 dark:hover:bg-zinc-800">
+          Documentation
+        </a>
+        <button id="theme-toggle" type="button"
+          class="rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-stone-800 dark:text-zinc-200 px-3 py-1.5 text-xs font-medium hover:bg-stone-100 dark:hover:bg-zinc-800">
+          Toggle Dark Mode
+        </button>
+      </div>
     </header>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -83,6 +93,25 @@
           <iiif-manifest-summary-tw manifest="https://iiif.io/api/cookbook/recipe/0021-tagging/manifest.json" show-annotation-count use-painting-thumbnail></iiif-manifest-summary-tw>
         </section>
       </div>
+    </section>
+
+    <section class="space-y-3" aria-labelledby="list-example-title">
+      <div>
+        <h2 id="list-example-title" class="text-sm font-semibold">Manifest list (&lt;iiif-manifest-list&gt;)</h2>
+        <p class="text-xs text-stone-600 dark:text-zinc-400">
+          Renders a responsive grid of summary cards from a <code>manifests</code> list or a IIIF <code>collection</code> URL, forwarding shared options like <code>viewer</code> and <code>loading="lazy"</code>.
+        </p>
+      </div>
+      <iiif-manifest-list
+        manifests="
+          https://media.getty.edu/iiif/manifest/3/894335b9-570a-4c70-a8d5-97b71f783333,
+          https://media.getty.edu/iiif/manifest/3/c13cef03-b7bc-43e4-ae97-cef200bb47a3,
+          https://media.getty.edu/iiif/manifest/3/53be857e-41e8-4198-b45d-2e0f52d3051b,
+          https://media.getty.edu/iiif/manifest/3/24671776-516b-42b5-aa90-c413f3544187
+        "
+        viewer="mirador"
+        loading="lazy"
+      ></iiif-manifest-list>
     </section>
 
     <section class="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="selection-title">

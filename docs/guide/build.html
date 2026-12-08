@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Build — IIIF Manifest Summary Card Docs</title>
+    <meta name="description" content="The build script creates:" />
+    <link rel="stylesheet" href="./docs.css" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('iiif-demo-theme');
+          var isDark = t === 'dark' || (t !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to documentation content</a>
+    <div id="docs-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          id="docs-menu-toggle"
+          type="button"
+          class="btn menu-toggle"
+          aria-expanded="false"
+          aria-controls="docs-sidebar"
+          aria-label="Toggle documentation navigation"
+        >
+          Menu
+        </button>
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">IMS</span>
+          <span>IIIF Manifest Summary</span>
+          <span class="brand-badge">Docs</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <div class="search-wrap">
+          <label class="sr-only" for="docs-search-input">Search documentation</label>
+          <input
+            id="docs-search-input"
+            type="search"
+            class="search-input"
+            placeholder="Search docs (press /)…"
+            autocomplete="off"
+          />
+          <div id="docs-search-results" class="search-results" role="region" aria-label="Search results"></div>
+        </div>
+        <button id="docs-theme-toggle" type="button" class="btn" aria-pressed="false">Dark</button>
+        <a class="btn" href="../playground.html">Playground</a>
+        <a class="btn btn-primary" href="../index.html">Launch Live Demo</a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav id="docs-sidebar" class="sidebar" aria-label="Documentation sections">
+        <div class="sidebar-label">Guide</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="./index.html">Overview &amp; Features</a></li>
+<li><a class="nav-link" href="./installation.html">Installation</a></li>
+<li><a class="nav-link" href="./components.html">Components</a></li>
+<li><a class="nav-link" href="./listening-to-external-selection-events.html">Listening to external selection events</a></li>
+<li><a class="nav-link" href="./selection-event.html">Selection event</a></li>
+<li><a class="nav-link" href="./public-methods.html">Public methods</a></li>
+<li><a class="nav-link" href="./javascript-api.html">JavaScript API</a></li>
+<li><a class="nav-link" href="./configuration-playground.html">Configuration Playground</a></li>
+<li><a class="nav-link" href="./demo.html">Demo</a></li>
+<li><a class="nav-link" href="./architecture.html">Architecture</a></li>
+<li><a class="nav-link" href="./build.html" aria-current="page">Build</a></li>
+<li><a class="nav-link" href="./publishing.html">Publishing</a></li>
+<li><a class="nav-link" href="./browser-support.html">Browser support</a></li>
+<li><a class="nav-link" href="./license.html">License</a></li>
+        </ul>
+      </nav>
+
+      <main id="main-content" class="content">
+        <div class="page-eyebrow">IIIF Manifest Summary Guide</div>
+        <h1>Build</h1>
+        
+        <div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy bash code snippet">Copy</button></div><pre tabindex="0"><code class="language-bash">npm run build</code></pre></div>
+<p>The build script creates:</p>
+<ul><li><code>dist/iiif-manifest-summary.esm.js</code></li><li><code>dist/iiif-manifest-summary.iife.js</code></li><li><code>docs/iiif-manifest-summary.esm.js</code></li><li><code>docs/index.html</code></li><li><code>docs/playground.html</code>, <code>docs/playground.js</code>, and <code>docs/playground-config.js</code></li><li><code>docs/demo-viewer.js</code>, <code>docs/demo-viewer-frame.html</code>, and <code>docs/demo-viewer-frame.js</code></li><li><code>docs/images/</code> (screenshots synced from <code>images/</code>)</li><li><code>docs/guide/</code> (multi-page documentation site synced from <code>README.md</code> with search index, dark/light theme sync, copyable code snippets, and Mermaid diagrams)</li><li><code>docs/.nojekyll</code></li></ul>
+<p>To regenerate only the multi-page documentation site from <code>README.md</code> without rebuilding the bundles:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">bash</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy bash code snippet">Copy</button></div><pre tabindex="0"><code class="language-bash">npm run docs:sync</code></pre></div>
+<p>The IIFE build exposes the package API through <code>window.IiifManifestSummaryLib</code>.</p>
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="./architecture.html"><span class="pager-dir">← Previous</span><span class="pager-title">Architecture</span></a><a class="pager-link next" href="./publishing.html"><span class="pager-dir">Next →</span><span class="pager-title">Publishing</span></a></nav>
+        <footer class="docs-footer">
+          <span>Synced automatically from <code>README.md</code> · <code>@micropasts/iiif-manifest-summary</code></span>
+          <span class="docs-footer-links">
+            <a href="../playground.html">Configuration Playground</a>
+            <a href="../index.html">Open Live Demo →</a>
+          </span>
+        </footer>
+      </main>
+
+      
+    </div>
+
+    <script src="./docs.js"></script>
+  </body>
+</html>

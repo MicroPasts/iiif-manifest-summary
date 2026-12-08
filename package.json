@@ -7,7 +7,7 @@
     "type": "git",
     "url": "https://github.com/MicroPasts/iiif-manifest-summary.git"
   },
-  "homepage": "https://github.com/MicroPasts/iiif-manifest-summary#readme",
+  "homepage": "https://micropasts.github.io/iiif-manifest-summary/",
   "bugs": {
     "url": "https://github.com/MicroPasts/iiif-manifest-summary/issues"
   },
@@ -26,18 +26,23 @@
     },
     "./core": "./src/core.js",
     "./shadow": "./src/shadow.js",
-    "./tailwind": "./src/tailwind-component.js"
+    "./tailwind": "./src/tailwind-component.js",
+    "./list": "./src/list.js"
   },
   "files": [
     "dist",
     "src",
-    "README.md"
+    "README.md",
+    "LICENSE.md"
   ],
   "scripts": {
     "build": "node scripts/build.js",
+    "build:docs": "node scripts/build.js",
+    "docs:sync": "node scripts/build-docs-pages.mjs",
     "dev": "node scripts/build.js && npx serve docs",
     "test": "node --test",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "prepublishOnly": "npm test && npm run build"
   },
   "keywords": [
     "iiif",

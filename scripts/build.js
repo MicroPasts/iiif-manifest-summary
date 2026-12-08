@@ -1,11 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { syncDocsFromReadme } from './build-docs-pages.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const srcDir = path.join(root, 'src');
 const demoDir = path.join(root, 'demo');
+const imagesDir = path.join(root, 'images');
 const distDir = path.join(root, 'dist');
 const docsDir = path.join(root, 'docs');
 
@@ -26,6 +28,7 @@ const stripExports = (code) =>
 const coreCode = readSrc('core.js');
 const shadowCode = readSrc('shadow.js');
 const tailwindCode = readSrc('tailwind-component.js');
+const listCode = readSrc('list.js');
 const demoHtml = readDemo('demo.html');
 const { name, version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
@@ -43,6 +46,8 @@ const esmBundle = [
   stripImports(shadowCode).trim(),
   '\n// --- tailwind-component.js ---',
   stripImports(tailwindCode).trim(),
+  '\n// --- list.js ---',
+  stripImports(listCode).trim(),
   '',
 ].join('\n');
 
@@ -50,15 +55,22 @@ const iifeBody = [
   stripExports(stripImports(coreCode)).trim(),
   stripExports(stripImports(shadowCode)).trim(),
   stripExports(stripImports(tailwindCode)).trim(),
+  stripExports(stripImports(listCode)).trim(),
   `window.IiifManifestSummaryLib = {
     summarizeManifest,
     seedManifest,
     clearManifestCache,
     fetchManifestSummary,
+    extractCollectionManifests,
+    fetchCollectionManifests,
+    buildViewerUrl,
+    getUiLabels,
+    UI_LABELS,
     emitManifestSelect,
     copyTextToClipboard,
     IiifManifestSummary,
-    IiifManifestSummaryTailwind
+    IiifManifestSummaryTailwind,
+    IiifManifestList
   };`,
 ].join('\n\n');
 
@@ -71,5 +83,29 @@ fs.writeFileSync(path.join(docsDir, 'index.html'), demoHtml, 'utf8');
 fs.writeFileSync(path.join(docsDir, 'demo-viewer.js'), readDemo('demo-viewer.js'), 'utf8');
 fs.writeFileSync(path.join(docsDir, 'demo-viewer-frame.html'), readDemo('demo-viewer-frame.html'), 'utf8');
 fs.writeFileSync(path.join(docsDir, 'demo-viewer-frame.js'), readDemo('demo-viewer-frame.js'), 'utf8');
+fs.writeFileSync(path.join(docsDir, 'playground.html'), readDemo('playground.html'), 'utf8');
+fs.writeFileSync(path.join(docsDir, 'playground.js'), readDemo('playground.js'), 'utf8');
+fs.writeFileSync(path.join(docsDir, 'playground-config.js'), readDemo('playground-config.js'), 'utf8');
+fs.writeFileSync(path.join(docsDir, '.nojekyll'), '', 'utf8');
+fs.writeFileSync(
+  path.join(docsDir, 'serve.json'),
+  `${JSON.stringify({ cleanUrls: false }, null, 2)}\n`,
+  'utf8',
+);
 
-console.log('Built dist/ and docs/ for @micropasts/iiif-manifest-summary.');
+if (fs.existsSync(imagesDir)) {
+  const docsImagesDir = path.join(docsDir, 'images');
+  fs.mkdirSync(docsImagesDir, { recursive: true });
+  for (const file of fs.readdirSync(imagesDir)) {
+    const srcFile = path.join(imagesDir, file);
+    if (fs.statSync(srcFile).isFile()) {
+      fs.copyFileSync(srcFile, path.join(docsImagesDir, file));
+    }
+  }
+}
+
+const docsResult = syncDocsFromReadme({ rootDir: root });
+
+console.log(
+  `Built dist/, docs/, playground, and ${docsResult.pageCount} documentation pages for ${name}.`,
+);

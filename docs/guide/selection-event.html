@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Selection event — IIIF Manifest Summary Card Docs</title>
+    <meta name="description" content="Both components dispatch a bubbling, composed heritage:select event when Inspect is clicked. composed: true allows the event to cross the shadow-DOM boundary." />
+    <link rel="stylesheet" href="./docs.css" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('iiif-demo-theme');
+          var isDark = t === 'dark' || (t !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to documentation content</a>
+    <div id="docs-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          id="docs-menu-toggle"
+          type="button"
+          class="btn menu-toggle"
+          aria-expanded="false"
+          aria-controls="docs-sidebar"
+          aria-label="Toggle documentation navigation"
+        >
+          Menu
+        </button>
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">IMS</span>
+          <span>IIIF Manifest Summary</span>
+          <span class="brand-badge">Docs</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <div class="search-wrap">
+          <label class="sr-only" for="docs-search-input">Search documentation</label>
+          <input
+            id="docs-search-input"
+            type="search"
+            class="search-input"
+            placeholder="Search docs (press /)…"
+            autocomplete="off"
+          />
+          <div id="docs-search-results" class="search-results" role="region" aria-label="Search results"></div>
+        </div>
+        <button id="docs-theme-toggle" type="button" class="btn" aria-pressed="false">Dark</button>
+        <a class="btn" href="../playground.html">Playground</a>
+        <a class="btn btn-primary" href="../index.html">Launch Live Demo</a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav id="docs-sidebar" class="sidebar" aria-label="Documentation sections">
+        <div class="sidebar-label">Guide</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="./index.html">Overview &amp; Features</a></li>
+<li><a class="nav-link" href="./installation.html">Installation</a></li>
+<li><a class="nav-link" href="./components.html">Components</a></li>
+<li><a class="nav-link" href="./listening-to-external-selection-events.html">Listening to external selection events</a></li>
+<li><a class="nav-link" href="./selection-event.html" aria-current="page">Selection event</a></li>
+<li><a class="nav-link" href="./public-methods.html">Public methods</a></li>
+<li><a class="nav-link" href="./javascript-api.html">JavaScript API</a></li>
+<li><a class="nav-link" href="./configuration-playground.html">Configuration Playground</a></li>
+<li><a class="nav-link" href="./demo.html">Demo</a></li>
+<li><a class="nav-link" href="./architecture.html">Architecture</a></li>
+<li><a class="nav-link" href="./build.html">Build</a></li>
+<li><a class="nav-link" href="./publishing.html">Publishing</a></li>
+<li><a class="nav-link" href="./browser-support.html">Browser support</a></li>
+<li><a class="nav-link" href="./license.html">License</a></li>
+        </ul>
+      </nav>
+
+      <main id="main-content" class="content">
+        <div class="page-eyebrow">IIIF Manifest Summary Guide</div>
+        <h1>Selection event</h1>
+        
+        <p>Both components dispatch a bubbling, composed <code>heritage:select</code> event when <strong>Inspect</strong> is clicked. <code>composed: true</code> allows the event to cross the shadow-DOM boundary.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">document.addEventListener(&#39;heritage:select&#39;, (event) =&gt; {
+  const { uri, label, canvasCount, version } = event.detail;
+  console.log(uri, label, canvasCount, version);
+});</code></pre></div>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">Detail field</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead><tbody><tr><td><code>uri</code></td><td><code>string</code></td><td>Resolved manifest URI</td></tr><tr><td><code>label</code></td><td><code>string</code></td><td>Displayed manifest label</td></tr><tr><td><code>canvasCount</code></td><td><code>number</code></td><td>Number of canvases/items found</td></tr><tr><td><code>version</code></td><td><code>string</code></td><td><code>IIIF v2</code>, <code>IIIF v3</code>, or <code>IIIF</code> for fetch failures</td></tr></tbody></table></div>
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="./listening-to-external-selection-events.html"><span class="pager-dir">← Previous</span><span class="pager-title">Listening to external selection events</span></a><a class="pager-link next" href="./public-methods.html"><span class="pager-dir">Next →</span><span class="pager-title">Public methods</span></a></nav>
+        <footer class="docs-footer">
+          <span>Synced automatically from <code>README.md</code> · <code>@micropasts/iiif-manifest-summary</code></span>
+          <span class="docs-footer-links">
+            <a href="../playground.html">Configuration Playground</a>
+            <a href="../index.html">Open Live Demo →</a>
+          </span>
+        </footer>
+      </main>
+
+      
+    </div>
+
+    <script src="./docs.js"></script>
+  </body>
+</html>

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Components — IIIF Manifest Summary Card Docs</title>
+    <meta name="description" content="Choose the shadow-DOM component for built-in, isolated styling, or the light-DOM
+component when your application supplies Tailwind CSS. Both use the same
+normalization, cache, even" />
+    <link rel="stylesheet" href="./docs.css" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('iiif-demo-theme');
+          var isDark = t === 'dark' || (t !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to documentation content</a>
+    <div id="docs-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          id="docs-menu-toggle"
+          type="button"
+          class="btn menu-toggle"
+          aria-expanded="false"
+          aria-controls="docs-sidebar"
+          aria-label="Toggle documentation navigation"
+        >
+          Menu
+        </button>
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">IMS</span>
+          <span>IIIF Manifest Summary</span>
+          <span class="brand-badge">Docs</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <div class="search-wrap">
+          <label class="sr-only" for="docs-search-input">Search documentation</label>
+          <input
+            id="docs-search-input"
+            type="search"
+            class="search-input"
+            placeholder="Search docs (press /)…"
+            autocomplete="off"
+          />
+          <div id="docs-search-results" class="search-results" role="region" aria-label="Search results"></div>
+        </div>
+        <button id="docs-theme-toggle" type="button" class="btn" aria-pressed="false">Dark</button>
+        <a class="btn" href="../playground.html">Playground</a>
+        <a class="btn btn-primary" href="../index.html">Launch Live Demo</a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav id="docs-sidebar" class="sidebar" aria-label="Documentation sections">
+        <div class="sidebar-label">Guide</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="./index.html">Overview &amp; Features</a></li>
+<li><a class="nav-link" href="./installation.html">Installation</a></li>
+<li><a class="nav-link" href="./components.html" aria-current="page">Components</a></li>
+<li><a class="nav-link" href="./listening-to-external-selection-events.html">Listening to external selection events</a></li>
+<li><a class="nav-link" href="./selection-event.html">Selection event</a></li>
+<li><a class="nav-link" href="./public-methods.html">Public methods</a></li>
+<li><a class="nav-link" href="./javascript-api.html">JavaScript API</a></li>
+<li><a class="nav-link" href="./configuration-playground.html">Configuration Playground</a></li>
+<li><a class="nav-link" href="./demo.html">Demo</a></li>
+<li><a class="nav-link" href="./architecture.html">Architecture</a></li>
+<li><a class="nav-link" href="./build.html">Build</a></li>
+<li><a class="nav-link" href="./publishing.html">Publishing</a></li>
+<li><a class="nav-link" href="./browser-support.html">Browser support</a></li>
+<li><a class="nav-link" href="./license.html">License</a></li>
+        </ul>
+      </nav>
+
+      <main id="main-content" class="content">
+        <div class="page-eyebrow">IIIF Manifest Summary Guide</div>
+        <h1>Components</h1>
+        
+        <p>Choose the shadow-DOM component for built-in, isolated styling, or the light-DOM component when your application supplies Tailwind CSS. Both use the same normalization, cache, events, and display options.</p>
+<h3 id="iiif-manifest-summary-shadow-dom"><code>&lt;iiif-manifest-summary&gt;</code> — Shadow DOM<a class="heading-anchor" href="#iiif-manifest-summary-shadow-dom" aria-label="Link to &lt;iiif-manifest-summary&gt; — Shadow DOM">#</a></h3>
+<p>The default component renders inside an open shadow root and is isolated from page styles.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">html</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy html code snippet">Copy</button></div><pre tabindex="0"><code class="language-html">&lt;iiif-manifest-summary
+  manifest=&quot;https://example.org/iiif/manifest.json&quot;
+  theme=&quot;dark&quot;
+&gt;&lt;/iiif-manifest-summary&gt;</code></pre></div>
+<p>It is registered globally under <code>iiif-manifest-summary</code> when it is not already defined.</p>
+<h4 id="attributes">Attributes<a class="heading-anchor" href="#attributes" aria-label="Link to Attributes">#</a></h4>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">Attribute</th><th scope="col">Required</th><th scope="col">Values</th><th scope="col">Description</th></tr></thead><tbody><tr><td><code>manifest</code></td><td>Yes</td><td>Manifest URL</td><td>URI to fetch and summarize. Initial load and subsequent changes are supported.</td></tr><tr><td><code>lang</code></td><td>No</td><td>Language code (<code>en</code>, <code>cy</code>, <code>fr</code>, …)</td><td>Preferred language for IIIF language maps and built-in UI labels (English, Welsh, and French built in).</td></tr><tr><td><code>viewer</code></td><td>No</td><td><code>mirador</code>, <code>uv</code>, <code>theseus</code>, <code>clover</code>, or URL with <code>{manifest}</code></td><td>Adds an <strong>Open in viewer</strong> link in the card footer.</td></tr><tr><td><code>loading</code></td><td>No</td><td><code>lazy</code> or omitted</td><td>Defers fetching the manifest until the card nears the viewport (via <code>IntersectionObserver</code>).</td></tr><tr><td><code>listen</code></td><td>No</td><td>Custom event name</td><td>Listens for the named window event and uses <code>event.detail.manifest</code> to change manifests.</td></tr><tr><td><code>theme</code></td><td>No</td><td><code>light</code>, <code>dark</code>, or omitted</td><td>Controls the built-in theme. <code>light</code> forces the light colors; <code>dark</code> forces dark colors; omitted follows <code>prefers-color-scheme: dark</code>.</td></tr><tr><td><code>hide-inspect</code></td><td>No</td><td>Boolean attribute</td><td>Hides the Inspect button in the built-in template; omitted by default.</td></tr><tr><td><code>inspect-label</code></td><td>No</td><td>Text</td><td>Label for the Inspect button; defaults to <code>Inspect</code>.</td></tr><tr><td><code>hide-copy</code></td><td>No</td><td>Boolean attribute</td><td>Hides the Copy URI button in the built-in template; omitted by default.</td></tr><tr><td><code>fields</code></td><td>No</td><td>Comma-separated field names</td><td>Card sections to display; omitted displays all enabled sections. See <a href="components.html#display-configuration">Display configuration</a>.</td></tr><tr><td><code>metadata-fields</code></td><td>No</td><td>Comma-separated metadata labels</td><td>Metadata entries to display; omitted displays the first four manifest entries with values. See <a href="components.html#display-configuration">Display configuration</a>.</td></tr><tr><td><code>show-annotation-count</code></td><td>No</td><td>Boolean attribute</td><td>Shows the count of embedded annotations, including painting annotations.</td></tr><tr><td><code>show-extensions</code></td><td>No</td><td>Boolean attribute</td><td>Shows additional context URIs and host-supplied extension names.</td></tr><tr><td><code>extensions</code></td><td>No</td><td>Comma-separated names</td><td>Adds host-supplied extension names to the extension display.</td></tr><tr><td><code>use-painting-thumbnail</code></td><td>No</td><td>Boolean attribute</td><td>Uses an embedded painting image when no thumbnail is declared.</td></tr></tbody></table></div>
+<h4 id="css-custom-properties">CSS custom properties<a class="heading-anchor" href="#css-custom-properties" aria-label="Link to CSS custom properties">#</a></h4>
+<p>These variables can be set on the host element:</p>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">Variable</th><th scope="col">Default in light mode</th><th scope="col">Purpose</th></tr></thead><tbody><tr><td><code>--iiif-bg</code></td><td><code>#ffffff</code></td><td>Card background</td></tr><tr><td><code>--iiif-fg</code></td><td><code>#18181b</code></td><td>Primary text</td></tr><tr><td><code>--iiif-muted</code></td><td><code>#52525b</code></td><td>Secondary text</td></tr><tr><td><code>--iiif-border</code></td><td><code>#e4e4e7</code></td><td>Card and thumbnail borders</td></tr><tr><td><code>--iiif-surface</code></td><td><code>rgba(127, 127, 127, 0.08)</code></td><td>Metadata and hover surface</td></tr><tr><td><code>--iiif-accent</code></td><td><code>#0284c7</code></td><td>IIIF version badge</td></tr><tr><td><code>--iiif-radius</code></td><td><code>0.5rem</code></td><td>Card radius</td></tr><tr><td><code>--iiif-font</code></td><td><code>system-ui, -apple-system, sans-serif</code></td><td>Component font</td></tr></tbody></table></div>
+<p>Example:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">css</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy css code snippet">Copy</button></div><pre tabindex="0"><code class="language-css">iiif-manifest-summary {
+  --iiif-accent: #7c3aed;
+  --iiif-radius: 0.75rem;
+  --iiif-bg: #fafafa;
+}</code></pre></div>
+<p>Dark-mode defaults for <code>--iiif-bg</code>, <code>--iiif-fg</code>, <code>--iiif-muted</code>, and <code>--iiif-border</code> are applied automatically for dark system preference unless the host has <code>theme=&quot;light&quot;</code>. The <code>theme=&quot;dark&quot;</code> attribute overrides system preference.</p>
+<h4 id="shadow-parts">Shadow parts<a class="heading-anchor" href="#shadow-parts" aria-label="Link to Shadow parts">#</a></h4>
+<p>The built-in template exposes the following parts for <code>::part(...)</code> styling:</p>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">Part</th><th scope="col">Element</th></tr></thead><tbody><tr><td><code>card</code></td><td>Outer card</td></tr><tr><td><code>header</code></td><td>Header row</td></tr><tr><td><code>badge</code></td><td>Version badge</td></tr><tr><td><code>canvases</code></td><td>Canvas-count text</td></tr><tr><td><code>thumb</code></td><td>Thumbnail image</td></tr><tr><td><code>title</code></td><td>Manifest title</td></tr><tr><td><code>summary</code></td><td>Summary text</td></tr><tr><td><code>meta</code></td><td>Metadata grid</td></tr><tr><td><code>rights</code></td><td>Rights or licence badge</td></tr><tr><td><code>annotation-count</code></td><td>Embedded annotation count, when enabled</td></tr><tr><td><code>extensions</code></td><td>Extension contexts and names, when enabled</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">css</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy css code snippet">Copy</button></div><pre tabindex="0"><code class="language-css">iiif-manifest-summary::part(card) {
+  max-width: 32rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+}
+
+iiif-manifest-summary::part(badge) {
+  background: #7c3aed;
+}</code></pre></div>
+<h4 id="custom-template">Custom template<a class="heading-anchor" href="#custom-template" aria-label="Link to Custom template">#</a></h4>
+<p>Pass a render function to <code>IiifManifestSummary.setTemplate(...)</code> to replace the built-in card template for every shadow-DOM component:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">import { IiifManifestSummary } from &#39;@micropasts/iiif-manifest-summary&#39;;
+
+IiifManifestSummary.setTemplate((summary, escapeHtml) =&gt; `
+  &lt;article&gt;
+    &lt;h2&gt;${escapeHtml(summary.label)}&lt;/h2&gt;
+    &lt;p&gt;${escapeHtml(summary.canvasCount)} canvases&lt;/p&gt;
+  &lt;/article&gt;
+`);</code></pre></div>
+<p>Set the template on an individual instance before or after connected content is loaded:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">const element = document.querySelector(&#39;iiif-manifest-summary&#39;);
+
+element.template = (summary, escapeHtml) =&gt; `
+  &lt;strong&gt;${escapeHtml(summary.label)}&lt;/strong&gt;
+`;</code></pre></div>
+<p>The instance template takes precedence over the global template. The escape callback HTML-escapes <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&quot;</code>, and control text used in templates.</p>
+<p>Both built-in card templates show a preview of descriptions longer than 220 characters and offer Read more / Read less controls. Custom shadow templates can use <code>summary.fullSummary</code> to display the complete description.</p>
+<h3 id="iiif-manifest-summary-tw-tailwindlight-dom"><code>&lt;iiif-manifest-summary-tw&gt;</code> — Tailwind/light DOM<a class="heading-anchor" href="#iiif-manifest-summary-tw-tailwindlight-dom" aria-label="Link to &lt;iiif-manifest-summary-tw&gt; — Tailwind/light DOM">#</a></h3>
+<p>This component renders directly into the host element, so its utility classes can be scanned and provided by Tailwind in the host application.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">html</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy html code snippet">Copy</button></div><pre tabindex="0"><code class="language-html">&lt;iiif-manifest-summary-tw
+  manifest=&quot;https://example.org/iiif/manifest.json&quot;
+  card-class=&quot;border-sky-300 shadow-lg&quot;
+&gt;&lt;/iiif-manifest-summary-tw&gt;</code></pre></div>
+<p>It is registered globally under <code>iiif-manifest-summary-tw</code> when it is not already defined.</p>
+<h4 id="attributes-2">Attributes<a class="heading-anchor" href="#attributes-2" aria-label="Link to Attributes">#</a></h4>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">Attribute</th><th scope="col">Required</th><th scope="col">Values</th><th scope="col">Description</th></tr></thead><tbody><tr><td><code>manifest</code></td><td>Yes</td><td>Manifest URL</td><td>Initial URI to fetch and summarize.</td></tr><tr><td><code>listen</code></td><td>No</td><td>Custom event name</td><td>Listens for the named window event and uses <code>event.detail.manifest</code> to change manifests.</td></tr><tr><td><code>card-class</code></td><td>No</td><td>Tailwind/CSS classes</td><td>Extra classes appended to the built-in card classes.</td></tr><tr><td><code>hide-inspect</code></td><td>No</td><td>Boolean attribute</td><td>Hides the Inspect button; omitted by default.</td></tr><tr><td><code>inspect-label</code></td><td>No</td><td>Text</td><td>Label for the Inspect button; defaults to <code>Inspect</code>.</td></tr><tr><td><code>hide-copy</code></td><td>No</td><td>Boolean attribute</td><td>Hides the Copy URI button; omitted by default.</td></tr><tr><td><code>fields</code></td><td>No</td><td>Comma-separated field names</td><td>Card sections to display; omitted displays all enabled sections.</td></tr><tr><td><code>metadata-fields</code></td><td>No</td><td>Comma-separated metadata labels</td><td>Metadata entries to display; omitted displays the first four manifest entries with values.</td></tr><tr><td><code>show-annotation-count</code></td><td>No</td><td>Boolean attribute</td><td>Shows the count of embedded annotations, including painting annotations.</td></tr><tr><td><code>show-extensions</code></td><td>No</td><td>Boolean attribute</td><td>Shows additional context URIs and host-supplied extension names.</td></tr><tr><td><code>extensions</code></td><td>No</td><td>Comma-separated names</td><td>Adds host-supplied extension names to the extension display.</td></tr><tr><td><code>use-painting-thumbnail</code></td><td>No</td><td>Boolean attribute</td><td>Uses an embedded painting image when no thumbnail is declared.</td></tr></tbody></table></div>
+<p>The component&#39;s <code>dark:</code> utilities follow the host application&#39;s Tailwind dark-mode configuration. With Tailwind&#39;s default media-based strategy, they automatically follow the system color scheme, including changes while the page is open. If the application configures a class- or selector-based dark variant instead, the application is responsible for updating that selector; the component does not change the page&#39;s theme.</p>
+<p>Ensure Tailwind scans the component&#39;s source (including dependencies if installed from npm), or otherwise includes its utility classes in the generated CSS. For example, Tailwind v3 can include <code>./node_modules/@micropasts/iiif-manifest-summary/src/tailwind-component.js</code> in its <code>content</code> configuration; Tailwind v4 can register the same file with <code>@source</code>. If upgrading from an earlier version, update any source-scanning path that references <code>src/tailwind.js</code>. The component is not a Tailwind configuration file: do not import or register it as one. Its package subpath remains <code>@micropasts/iiif-manifest-summary/tailwind</code>. The demo uses a class-based variant, follows system changes until its theme toggle is used, and then preserves the chosen theme in local storage. It also sets the shadow component&#39;s <code>theme</code> attribute to match the selected demo theme. In other applications, set that attribute when using an explicit page theme; the shadow component does not automatically follow an ancestor&#39;s <code>dark</code> class.</p>
+<h4 id="static-tailwind-classes">Static Tailwind classes<a class="heading-anchor" href="#static-tailwind-classes" aria-label="Link to Static Tailwind classes">#</a></h4>
+<p>The Tailwind component&#39;s default class groups are available as <code>IiifManifestSummaryTailwind.classes</code> and can be overridden before rendering:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">import { IiifManifestSummaryTailwind } from &#39;@micropasts/iiif-manifest-summary&#39;;
+
+IiifManifestSummaryTailwind.classes.card =
+  &#39;rounded-lg border border-slate-300 bg-white p-4&#39;;
+IiifManifestSummaryTailwind.classes.btn =
+  &#39;rounded border px-2 py-1 text-xs&#39;;</code></pre></div>
+<h3 id="iiif-manifest-list-multi-manifest-collection-grid"><code>&lt;iiif-manifest-list&gt;</code> — Multi-Manifest &amp; Collection Grid<a class="heading-anchor" href="#iiif-manifest-list-multi-manifest-collection-grid" aria-label="Link to &lt;iiif-manifest-list&gt; — Multi-Manifest &amp; Collection Grid">#</a></h3>
+<p>Render a responsive grid of summary cards from a comma/newline-separated list of manifest URLs or a IIIF Presentation v2/v3 Collection URL:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">html</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy html code snippet">Copy</button></div><pre tabindex="0"><code class="language-html">&lt;iiif-manifest-list
+  collection=&quot;https://example.org/iiif/collection.json&quot;
+  variant=&quot;shadow&quot;
+  lang=&quot;cy&quot;
+  viewer=&quot;mirador&quot;
+  loading=&quot;lazy&quot;
+&gt;&lt;/iiif-manifest-list&gt;</code></pre></div>
+<p>Use <code>manifests=&quot;url1, url2&quot;</code> for explicit lists, <code>variant=&quot;tailwind&quot;</code> to render <code>&lt;iiif-manifest-summary-tw&gt;</code> cards, and pass any display attribute (<code>theme</code>, <code>lang</code>, <code>viewer</code>, <code>loading</code>, <code>fields</code>, <code>metadata-fields</code>, <code>hide-inspect</code>, <code>hide-copy</code>, <code>show-annotation-count</code>, <code>show-extensions</code>, <code>use-painting-thumbnail</code>) through to every card.</p>
+<h3 id="display-configuration">Display configuration<a class="heading-anchor" href="#display-configuration" aria-label="Link to Display configuration">#</a></h3>
+<p>The following options work on both component variants. They control the built-in templates, not custom shadow-DOM templates. By default the standard card sections and both buttons are shown; annotations and extensions are opt-in. Adding or removing these attributes after loading updates the display without fetching the manifest again. Changing <code>fields</code> or <code>metadata-fields</code> re-renders the card and resets any expanded description or open lightbox.</p>
+<p>Use <code>hide-inspect</code> and <code>hide-copy</code> independently, or together:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">html</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy html code snippet">Copy</button></div><pre tabindex="0"><code class="language-html">&lt;iiif-manifest-summary
+  manifest=&quot;https://example.org/iiif/manifest.json&quot;
+  hide-inspect
+  hide-copy
+&gt;&lt;/iiif-manifest-summary&gt;</code></pre></div>
+<p>As with HTML boolean attributes, any value (including <code>&quot;false&quot;</code>) means hidden. Remove an attribute to show its button again:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">element.removeAttribute(&#39;hide-inspect&#39;);
+element.toggleAttribute(&#39;hide-copy&#39;, true);</code></pre></div>
+<p>Use <code>inspect-label</code> to change the Inspect button text on either component:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">html</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy html code snippet">Copy</button></div><pre tabindex="0"><code class="language-html">&lt;iiif-manifest-summary
+  manifest=&quot;https://example.org/iiif/manifest.json&quot;
+  inspect-label=&quot;Open viewer&quot;
+&gt;&lt;/iiif-manifest-summary&gt;</code></pre></div>
+<p>Changing the attribute updates the button immediately without reloading the manifest. Removing it or setting it to an empty or whitespace-only value restores <code>Inspect</code>. The label is plain text; the button still dispatches <code>heritage:select</code>. It has no effect on a custom shadow template or on <code>hide-inspect</code>.</p>
+<p>Use <code>fields</code> to select the card sections (case-insensitive, comma-separated):</p>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">Field</th><th scope="col">Displays</th></tr></thead><tbody><tr><td><code>version</code></td><td>IIIF version badge</td></tr><tr><td><code>canvas-count</code></td><td>Number of canvases</td></tr><tr><td><code>annotation-count</code></td><td>Number of embedded annotations, when <code>show-annotation-count</code> is present</td></tr><tr><td><code>extensions</code></td><td>Additional contexts and names, when <code>show-extensions</code> is present</td></tr><tr><td><code>thumbnail</code></td><td>Thumbnail and its lightbox, when available</td></tr><tr><td><code>label</code></td><td>Manifest title</td></tr><tr><td><code>summary</code></td><td>Description and its Read more control, when available</td></tr><tr><td><code>metadata</code></td><td>Metadata entries selected by <code>metadata-fields</code></td></tr><tr><td><code>rights</code></td><td>Rights or licence badge</td></tr></tbody></table></div>
+<p>Omitting <code>fields</code> displays every enabled section; an empty <code>fields=&quot;&quot;</code> displays none. Unknown field names are ignored and reported in the browser console. Fetch errors are always displayed even when <code>summary</code> is excluded. Button visibility is independent of <code>fields</code>; hiding a section does not alter the Inspect event data.</p>
+<p>Use <code>metadata-fields</code> to select manifest metadata by its displayed label:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">html</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy html code snippet">Copy</button></div><pre tabindex="0"><code class="language-html">&lt;iiif-manifest-summary-tw
+  manifest=&quot;https://example.org/iiif/manifest.json&quot;
+  fields=&quot;label, thumbnail, summary, metadata, rights&quot;
+  metadata-fields=&quot;Artist, Date, Shelfmark&quot;
+  hide-copy
+&gt;&lt;/iiif-manifest-summary-tw&gt;</code></pre></div>
+<p>Labels are matched case-insensitively after language selection and HTML removal. Selected entries keep manifest order; matching entries beyond the first four are included, and duplicate labels are all included. An empty <code>metadata-fields=&quot;&quot;</code> shows no entries. Commas separate labels, so labels containing commas cannot be selected with this attribute. <code>metadata-fields</code> has no visible effect unless <code>metadata</code> is included in <code>fields</code>. Removing either attribute restores its default.</p>
+<h3 id="optional-annotations-and-extensions">Optional annotations and extensions<a class="heading-anchor" href="#optional-annotations-and-extensions" aria-label="Link to Optional annotations and extensions">#</a></h3>
+<p>Both components can opt into these indicators independently:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">html</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy html code snippet">Copy</button></div><pre tabindex="0"><code class="language-html">&lt;iiif-manifest-summary
+  manifest=&quot;https://example.org/iiif/manifest.json&quot;
+  show-annotation-count
+  show-extensions
+  extensions=&quot;Custom extension, Another extension&quot;
+&gt;&lt;/iiif-manifest-summary&gt;</code></pre></div>
+<p>For real examples, the <a href="https://iiif.io/api/cookbook/recipe/0154-geo-extension/manifest.json" target="_blank" rel="noreferrer">IIIF Cookbook geographic extension manifest</a> declares the navPlace context, and the <a href="https://iiif.io/api/cookbook/recipe/0021-tagging/manifest.json" target="_blank" rel="noreferrer">tagging annotation manifest</a> contains two embedded annotations, including one painting annotation:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">html</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy html code snippet">Copy</button></div><pre tabindex="0"><code class="language-html">&lt;iiif-manifest-summary
+  manifest=&quot;https://iiif.io/api/cookbook/recipe/0154-geo-extension/manifest.json&quot;
+  show-extensions
+  use-painting-thumbnail
+&gt;&lt;/iiif-manifest-summary&gt;
+
+&lt;iiif-manifest-summary-tw
+  manifest=&quot;https://iiif.io/api/cookbook/recipe/0021-tagging/manifest.json&quot;
+  show-annotation-count
+  use-painting-thumbnail
+&gt;&lt;/iiif-manifest-summary-tw&gt;</code></pre></div>
+<p><code>show-annotation-count</code> counts embedded objects typed as Web Annotations, including painting annotations, in the supplied v2 or v3 manifest. A typed object with only an ID, type, and context is treated as a reference, not an embedded annotation. The count is labeled <strong>Embedded annotations</strong>: referenced annotation pages are not fetched, so it may be smaller than the total number associated with the manifest. Repeated references to the same JavaScript object are counted once; separate embedded objects are counted separately.</p>
+<p><code>show-extensions</code> lists string URIs in the manifest&#39;s top-level <code>@context</code>, excluding the IIIF Presentation v2/v3 context, alongside any comma-separated names supplied through <code>extensions</code>. Duplicate strings are shown once. These are declarations, not proof that an extension is used: additional contexts can represent other vocabularies, inline contexts are not inspected, and undeclared extensions cannot be detected. The component does not fetch or resolve context documents. See the <a href="https://iiif.io/api/extension/" target="_blank" rel="noreferrer">IIIF extension registry</a>. Known navPlace, text granularity, and georeference context URIs are displayed as <code>navPlace</code>, <code>textGranularity</code>, and <code>geoReference</code>, with the original URI available in the label&#39;s tooltip. Other context URIs remain unchanged. The JavaScript summary&#39;s <code>extensions</code> array always retains the original URIs.</p>
+<p><code>use-painting-thumbnail</code> displays a painting image from the first embedded canvas when no manifest or canvas thumbnail is available. For declared level 1 or 2 IIIF Image Services it requests a 200-pixel-wide image; otherwise it uses the image body&#39;s URL, which could be large. It does not fetch external annotation pages. The fallback is opt-in and does not replace an existing thumbnail. Its image is also used in the thumbnail lightbox. These Cookbook manifests do not supply descriptive metadata fields, so no metadata is invented.</p>
+<p>Both indicators are hidden by default. Their boolean attributes follow the usual HTML rules, so <code>show-extensions=&quot;false&quot;</code> still enables the display. A <code>fields</code> filter must include <code>annotation-count</code> and/or <code>extensions</code> for enabled indicators to appear. Changing these attributes, <code>extensions</code>, or <code>use-painting-thumbnail</code> re-renders the card without fetching again, resetting expanded descriptions and open lightboxes. On fetch failure neither indicator is displayed. Custom shadow templates can use <code>summary.annotationCount</code> and <code>summary.extensions</code> directly; host-supplied names are a built-in template option and do not modify the cached summary.</p>
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="./installation.html"><span class="pager-dir">← Previous</span><span class="pager-title">Installation</span></a><a class="pager-link next" href="./listening-to-external-selection-events.html"><span class="pager-dir">Next →</span><span class="pager-title">Listening to external selection events</span></a></nav>
+        <footer class="docs-footer">
+          <span>Synced automatically from <code>README.md</code> · <code>@micropasts/iiif-manifest-summary</code></span>
+          <span class="docs-footer-links">
+            <a href="../playground.html">Configuration Playground</a>
+            <a href="../index.html">Open Live Demo →</a>
+          </span>
+        </footer>
+      </main>
+
+      <aside class="toc" aria-label="On this page"><div class="sidebar-label">On This Page</div><ul class="toc-list"><li class="toc-item depth-3"><a href="#iiif-manifest-summary-shadow-dom">&lt;iiif-manifest-summary&gt; — Shadow DOM</a></li><li class="toc-item depth-4"><a href="#attributes">Attributes</a></li><li class="toc-item depth-4"><a href="#css-custom-properties">CSS custom properties</a></li><li class="toc-item depth-4"><a href="#shadow-parts">Shadow parts</a></li><li class="toc-item depth-4"><a href="#custom-template">Custom template</a></li><li class="toc-item depth-3"><a href="#iiif-manifest-summary-tw-tailwindlight-dom">&lt;iiif-manifest-summary-tw&gt; — Tailwind/light DOM</a></li><li class="toc-item depth-4"><a href="#attributes-2">Attributes</a></li><li class="toc-item depth-4"><a href="#static-tailwind-classes">Static Tailwind classes</a></li><li class="toc-item depth-3"><a href="#iiif-manifest-list-multi-manifest-collection-grid">&lt;iiif-manifest-list&gt; — Multi-Manifest &amp; Collection Grid</a></li><li class="toc-item depth-3"><a href="#display-configuration">Display configuration</a></li><li class="toc-item depth-3"><a href="#optional-annotations-and-extensions">Optional annotations and extensions</a></li></ul></aside>
+    </div>
+
+    <script src="./docs.js"></script>
+  </body>
+</html>

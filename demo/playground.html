@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Configuration Playground — @micropasts/iiif-manifest-summary</title>
+  <script>
+    (function () {
+      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+      const applyTheme = () => {
+        const saved = localStorage.getItem('iiif-demo-theme');
+        const isDark = saved === 'dark' || (saved !== 'light' && systemTheme.matches);
+        document.documentElement.classList.toggle('dark', isDark);
+      };
+      applyTheme();
+      systemTheme.addEventListener('change', applyTheme);
+      document.addEventListener('DOMContentLoaded', () => {
+        applyTheme();
+        document.getElementById('theme-toggle')?.addEventListener('click', () => {
+          const isDark = !document.documentElement.classList.contains('dark');
+          localStorage.setItem('iiif-demo-theme', isDark ? 'dark' : 'light');
+          applyTheme();
+        });
+      });
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+</head>
+<body class="bg-stone-50 text-stone-900 dark:bg-zinc-950 dark:text-zinc-100 min-h-screen transition-colors">
+  <div class="max-w-6xl mx-auto px-6 py-8 space-y-8">
+    <header class="flex flex-wrap items-start justify-between gap-4 border-b border-stone-200 dark:border-zinc-800 pb-6">
+      <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-sky-700 dark:text-sky-400 mb-1">
+          @micropasts/iiif-manifest-summary · Interactive Builder
+        </div>
+        <h1 class="text-3xl font-bold tracking-tight">Configuration Playground</h1>
+        <p class="text-sm text-stone-600 dark:text-zinc-400 mt-1.5 max-w-2xl">
+          Toggle attributes, field visibility, metadata filters, and styling options to preview
+          <code>&lt;iiif-manifest-summary&gt;</code> and <code>&lt;iiif-manifest-summary-tw&gt;</code> live and copy the generated HTML.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="./index.html"
+          class="rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-stone-800 dark:text-zinc-200 px-3 py-1.5 text-xs font-medium hover:bg-stone-100 dark:hover:bg-zinc-800">
+          Live Demo
+        </a>
+        <a href="./guide/index.html"
+          class="rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-stone-800 dark:text-zinc-200 px-3 py-1.5 text-xs font-medium hover:bg-stone-100 dark:hover:bg-zinc-800">
+          Documentation
+        </a>
+        <button id="theme-toggle" type="button"
+          class="rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-stone-800 dark:text-zinc-200 px-3 py-1.5 text-xs font-medium hover:bg-stone-100 dark:hover:bg-zinc-800">
+          Toggle Dark Mode
+        </button>
+      </div>
+    </header>
+
+    <div id="pg-status" class="sr-only" role="status" aria-live="polite"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Configuration Controls -->
+      <form id="pg-form" class="lg:col-span-5 space-y-5 rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" onsubmit="return false;">
+        <div class="flex items-center justify-between border-b border-stone-200 dark:border-zinc-800 pb-3">
+          <h2 class="text-sm font-semibold">Component Options</h2>
+          <button id="pg-reset" type="button"
+            class="text-xs font-medium text-sky-700 dark:text-sky-400 hover:underline">
+            Reset defaults
+          </button>
+        </div>
+
+        <!-- Component Variant -->
+        <fieldset class="space-y-2">
+          <legend class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
+            Component Variant
+          </legend>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 rounded-lg border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800/60 px-3 py-2 text-xs font-medium cursor-pointer">
+              <input id="pg-variant-shadow" type="radio" name="variant" value="shadow" checked />
+              <span>Shadow DOM</span>
+            </label>
+            <label class="flex items-center gap-2 rounded-lg border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800/60 px-3 py-2 text-xs font-medium cursor-pointer">
+              <input id="pg-variant-tailwind" type="radio" name="variant" value="tailwind" />
+              <span>Tailwind Light DOM</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- Manifest Source -->
+        <div class="space-y-2">
+          <label for="pg-preset" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
+            Manifest Preset
+          </label>
+          <select id="pg-preset"
+            class="w-full rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5 text-xs">
+          </select>
+
+          <label for="pg-manifest" class="block text-xs font-medium text-stone-600 dark:text-zinc-400 pt-1">
+            Manifest URI
+          </label>
+          <input id="pg-manifest" type="url"
+            class="w-full rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5 font-mono text-xs"
+            placeholder="https://example.org/iiif/manifest.json" />
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label for="pg-lang" class="block text-xs font-medium mb-1"><code>lang</code> (UI &amp; metadata)</label>
+              <select id="pg-lang"
+                class="w-full rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5 text-xs">
+                <option value="en">English (en)</option>
+                <option value="cy">Cymraeg / Welsh (cy)</option>
+                <option value="fr">Français / French (fr)</option>
+              </select>
+            </div>
+            <div>
+              <label for="pg-viewer" class="block text-xs font-medium mb-1"><code>viewer</code> link</label>
+              <select id="pg-viewer"
+                class="w-full rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5 text-xs">
+                <option value="">None</option>
+                <option value="mirador">Mirador</option>
+                <option value="uv">Universal Viewer</option>
+                <option value="theseus">Theseus</option>
+                <option value="clover">Clover</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 pt-1 text-xs cursor-pointer">
+            <input id="pg-lazy" type="checkbox" />
+            <span><code>loading="lazy"</code> (defer fetch until scrolled into view)</span>
+          </label>
+        </div>
+
+        <!-- Shadow DOM Styling -->
+        <div id="pg-shadow-only" class="space-y-3 pt-2 border-t border-stone-200 dark:border-zinc-800">
+          <div class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
+            Shadow DOM Theme &amp; CSS Variables
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="pg-theme" class="block text-xs font-medium mb-1"><code>theme</code></label>
+              <select id="pg-theme"
+                class="w-full rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5 text-xs">
+                <option value="auto">Auto (system)</option>
+                <option value="light">light</option>
+                <option value="dark">dark</option>
+              </select>
+            </div>
+            <div>
+              <label for="pg-radius" class="block text-xs font-medium mb-1"><code>--iiif-radius</code></label>
+              <select id="pg-radius"
+                class="w-full rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5 text-xs">
+                <option value="">Default (0.5rem)</option>
+                <option value="0px">0px (Square)</option>
+                <option value="0.75rem">0.75rem (Rounded)</option>
+                <option value="1.25rem">1.25rem (Soft)</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="pg-accent" class="text-xs font-medium"><code>--iiif-accent</code></label>
+            <input id="pg-accent" type="color" value="#0284c7" class="h-7 w-10 rounded border border-stone-300 dark:border-zinc-700 bg-transparent cursor-pointer" />
+            <button id="pg-accent-clear" type="button" class="text-xs text-stone-500 hover:text-stone-800 dark:text-zinc-400 dark:hover:text-zinc-200 underline">
+              Reset accent
+            </button>
+          </div>
+        </div>
+
+        <!-- Tailwind Styling -->
+        <div id="pg-tailwind-only" class="hidden space-y-2 pt-2 border-t border-stone-200 dark:border-zinc-800">
+          <label for="pg-card-class" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
+            Tailwind <code>card-class</code>
+          </label>
+          <input id="pg-card-class" type="text"
+            class="w-full rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5 font-mono text-xs"
+            placeholder="border-sky-400 shadow-lg" />
+        </div>
+
+        <!-- Actions & Optional Indicators -->
+        <div class="space-y-2.5 pt-2 border-t border-stone-200 dark:border-zinc-800">
+          <div class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
+            Buttons &amp; Optional Indicators
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="pg-hide-inspect" type="checkbox" />
+              <span><code>hide-inspect</code></span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="pg-hide-copy" type="checkbox" />
+              <span><code>hide-copy</code></span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="pg-show-annotation-count" type="checkbox" />
+              <span><code>show-annotation-count</code></span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="pg-show-extensions" type="checkbox" />
+              <span><code>show-extensions</code></span>
+            </label>
+            <div class="sm:col-span-2 space-y-1">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="pg-use-painting-thumbnail" type="checkbox" />
+                <span><code>use-painting-thumbnail</code></span>
+              </label>
+              <p id="pg-painting-thumb-note" class="hidden text-[11px] text-stone-500 dark:text-zinc-400 pl-5"></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div>
+              <label for="pg-inspect-label" class="block text-xs font-medium mb-1"><code>inspect-label</code></label>
+              <input id="pg-inspect-label" type="text"
+                class="w-full rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5 text-xs"
+                placeholder="Inspect" />
+            </div>
+            <div>
+              <label for="pg-extensions" class="block text-xs font-medium mb-1"><code>extensions</code></label>
+              <input id="pg-extensions" type="text"
+                class="w-full rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5 text-xs"
+                placeholder="Custom ext, Audio" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Visible Fields -->
+        <div class="space-y-2 pt-2 border-t border-stone-200 dark:border-zinc-800">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
+              <code>fields</code> Filter
+            </span>
+            <div class="flex gap-2 text-xs">
+              <button id="pg-fields-all" type="button" class="text-sky-700 dark:text-sky-400 hover:underline">All</button>
+              <button id="pg-fields-none" type="button" class="text-stone-500 dark:text-zinc-400 hover:underline">None</button>
+            </div>
+          </div>
+          <div id="pg-fields" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Metadata Fields -->
+        <div class="space-y-1.5 pt-2 border-t border-stone-200 dark:border-zinc-800">
+          <label for="pg-metadata-fields" class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
+            <code>metadata-fields</code> (comma-separated labels)
+          </label>
+          <input id="pg-metadata-fields" type="text"
+            class="w-full rounded-md border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5 text-xs"
+            placeholder="e.g. Repository, Shelfmark, Provenance" />
+        </div>
+      </form>
+
+      <!-- Live Preview + Generated Code -->
+      <div class="lg:col-span-7 space-y-6">
+        <section class="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Live Preview</h2>
+            <span class="text-[11px] font-mono text-stone-500 dark:text-zinc-400">Updates instantly</span>
+          </div>
+          <p id="pg-preview-hint" role="note"
+            class="hidden rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+            No card sections selected (<code>fields=""</code>), so only the buttons are shown.
+            Tick some fields on the left or click <strong>All</strong>.
+          </p>
+          <div id="pg-preview-host" class="min-h-[140px]"></div>
+        </section>
+
+        <section class="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold">Generated Starter Code</h2>
+            <div class="flex items-center gap-2">
+              <button id="pg-copy-url" type="button"
+                class="rounded-md border border-stone-300 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800 px-2.5 py-1 text-xs font-medium hover:bg-stone-100 dark:hover:bg-zinc-700">
+                Copy Share URL
+              </button>
+              <button id="pg-copy-code" type="button"
+                class="rounded-md bg-sky-600 hover:bg-sky-700 text-white px-2.5 py-1 text-xs font-medium">
+                Copy HTML
+              </button>
+            </div>
+          </div>
+          <div id="pg-code-tabs" class="flex flex-wrap gap-1.5" role="group" aria-label="Code format">
+            <button type="button" data-pg-framework="html" aria-pressed="true" class="rounded border border-stone-300 dark:border-zinc-700 bg-sky-600 text-white px-2.5 py-1 text-xs font-medium">HTML</button>
+            <button type="button" data-pg-framework="cdn" aria-pressed="false" class="rounded border border-stone-300 dark:border-zinc-700 px-2.5 py-1 text-xs font-medium">CDN</button>
+            <button type="button" data-pg-framework="react" aria-pressed="false" class="rounded border border-stone-300 dark:border-zinc-700 px-2.5 py-1 text-xs font-medium">React</button>
+            <button type="button" data-pg-framework="vue" aria-pressed="false" class="rounded border border-stone-300 dark:border-zinc-700 px-2.5 py-1 text-xs font-medium">Vue</button>
+            <button type="button" data-pg-framework="wordpress" aria-pressed="false" class="rounded border border-stone-300 dark:border-zinc-700 px-2.5 py-1 text-xs font-medium">WordPress</button>
+          </div>
+          <pre class="overflow-x-auto rounded-lg bg-zinc-950 text-zinc-100 p-4 text-xs leading-relaxed"><code id="pg-code-output"></code></pre>
+        </section>
+
+        <section class="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-3">
+          <h2 class="text-sm font-semibold">Manifest Checker</h2>
+          <div id="pg-checker-facts" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          <ul id="pg-checker-warnings" class="space-y-1.5 list-none p-0 m-0"></ul>
+        </section>
+
+        <section class="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-2">
+          <h2 class="text-sm font-semibold">Event Output (<code>heritage:select</code>)</h2>
+          <pre id="pg-event-log" class="rounded-lg bg-stone-100 dark:bg-zinc-950 text-stone-700 dark:text-zinc-300 p-3 text-xs font-mono whitespace-pre-wrap">Click the Inspect button in the preview card above to test the composed heritage:select event.</pre>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { setupPlayground } from './playground.js';
+    setupPlayground(document, window);
+  </script>
+</body>
+</html>

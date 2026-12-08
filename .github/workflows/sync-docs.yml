@@ -1,0 +1,38 @@
+name: Sync Documentation Pages from README
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'README.md'
+      - 'scripts/build-docs-pages.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Regenerate docs/guide/ from README.md
+        run: npm run docs:sync
+
+      - name: Commit updated documentation pages if changed
+        run: |
+          if [ -n "$(git status --porcelain docs/guide)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/guide
+            git commit -m "docs: sync documentation pages from README.md"
+            git push
+          fi

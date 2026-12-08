@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IIIF Manifest Summary Card — Documentation</title>
+    <meta name="description" content="Zero-dependency JavaScript web components for displaying compact summaries of IIIF Presentation API v2 and v3 manifests. Show the manifest title, summary, rights/license, thumbnail, canvas count, and up to four metadata fields without loading a heavy IIIF viewer. Optionally show embedded annotation counts and declared extension contexts." />
+    <script>
+      (function () {
+        var p = location.pathname;
+        if (!p.endsWith('/') && !/\.html?$/i.test(p)) {
+          var base = document.createElement('base');
+          base.href = p + '/';
+          document.head.appendChild(base);
+        }
+      })();
+    </script>
+    <link rel="stylesheet" href="./docs.css" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('iiif-demo-theme');
+          var isDark = t === 'dark' || (t !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to documentation content</a>
+    <div id="docs-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          id="docs-menu-toggle"
+          type="button"
+          class="btn menu-toggle"
+          aria-expanded="false"
+          aria-controls="docs-sidebar"
+          aria-label="Toggle documentation navigation"
+        >
+          Menu
+        </button>
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">IMS</span>
+          <span>IIIF Manifest Summary</span>
+          <span class="brand-badge">Docs</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <div class="search-wrap">
+          <label class="sr-only" for="docs-search-input">Search documentation</label>
+          <input
+            id="docs-search-input"
+            type="search"
+            class="search-input"
+            placeholder="Search docs (press /)…"
+            autocomplete="off"
+          />
+          <div id="docs-search-results" class="search-results" role="region" aria-label="Search results"></div>
+        </div>
+        <button id="docs-theme-toggle" type="button" class="btn" aria-pressed="false">Dark</button>
+        <a class="btn" href="../playground.html">Playground</a>
+        <a class="btn btn-primary" href="../index.html">Launch Live Demo</a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav id="docs-sidebar" class="sidebar" aria-label="Documentation sections">
+        <div class="sidebar-label">Guide</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="./index.html" aria-current="page">Overview &amp; Features</a></li>
+<li><a class="nav-link" href="./installation.html">Installation</a></li>
+<li><a class="nav-link" href="./components.html">Components</a></li>
+<li><a class="nav-link" href="./listening-to-external-selection-events.html">Listening to external selection events</a></li>
+<li><a class="nav-link" href="./selection-event.html">Selection event</a></li>
+<li><a class="nav-link" href="./public-methods.html">Public methods</a></li>
+<li><a class="nav-link" href="./javascript-api.html">JavaScript API</a></li>
+<li><a class="nav-link" href="./configuration-playground.html">Configuration Playground</a></li>
+<li><a class="nav-link" href="./demo.html">Demo</a></li>
+<li><a class="nav-link" href="./architecture.html">Architecture</a></li>
+<li><a class="nav-link" href="./build.html">Build</a></li>
+<li><a class="nav-link" href="./publishing.html">Publishing</a></li>
+<li><a class="nav-link" href="./browser-support.html">Browser support</a></li>
+<li><a class="nav-link" href="./license.html">License</a></li>
+        </ul>
+      </nav>
+
+      <main id="main-content" class="content">
+        <div class="page-eyebrow">Documentation</div>
+        <h1>IIIF Manifest Summary Card</h1>
+        <div class="section-cards" aria-label="Documentation sections"><a class="section-card" href="./installation.html"><span class="section-card-title">Installation</span><span class="section-card-desc">Import the package in an application with a bundler or import map, then add a
+card with a manifest URL:</span></a><a class="section-card" href="./components.html"><span class="section-card-title">Components</span><span class="section-card-desc">Choose the shadow-DOM component for built-in, isolated styling, or the light-DOM
+component when your application supplies Tailwind CSS. Both use the same
+normalization, cache, even</span></a><a class="section-card" href="./listening-to-external-selection-events.html"><span class="section-card-title">Listening to external selection events</span><span class="section-card-desc">Set listen to an event name on either component:</span></a><a class="section-card" href="./selection-event.html"><span class="section-card-title">Selection event</span><span class="section-card-desc">Both components dispatch a bubbling, composed heritage:select event when Inspect is clicked. composed: true allows the event to cross the shadow-DOM boundary.</span></a><a class="section-card" href="./public-methods.html"><span class="section-card-title">Public methods</span><span class="section-card-desc">Methods are available on component instances:</span></a><a class="section-card" href="./javascript-api.html"><span class="section-card-title">JavaScript API</span><span class="section-card-desc">All named exports are exported from the package entry point.</span></a><a class="section-card" href="./configuration-playground.html"><span class="section-card-title">Configuration Playground</span><span class="section-card-desc">Use the interactive Configuration Playground to experiment with both &lt;iiif-manifest-summary&gt; (Shadow DOM) and &lt;iiif-manifest-summary-tw&gt; (Tailwind Light DOM) before embedding them </span></a><a class="section-card" href="./demo.html"><span class="section-card-title">Demo</span><span class="section-card-desc">Run the local demo, configuration playground, and documentation site:</span></a><a class="section-card" href="./architecture.html"><span class="section-card-title">Architecture</span><span class="section-card-desc">subgraph Core[&quot;JavaScript API and Core&quot;]
+        Fetch[&quot;fetchManifestSummary&quot;]
+        Cache[&quot;In-memory summary cache&lt;br/&gt;and in-flight requests&quot;]
+        Normalize[&quot;IIIF v2/v3 nor</span></a><a class="section-card" href="./build.html"><span class="section-card-title">Build</span><span class="section-card-desc">The build script creates:</span></a><a class="section-card" href="./publishing.html"><span class="section-card-title">Publishing</span><span class="section-card-desc">The package is authored by Daniel Pett and published as
+@micropasts/iiif-manifest-summary. To release it:</span></a><a class="section-card" href="./browser-support.html"><span class="section-card-title">Browser support</span><span class="section-card-desc">The components use standard custom elements, shadow DOM, fetch, Map, async/await, and template literals. Serve module builds over HTTP(S); opening module files directly with file:/</span></a><a class="section-card" href="./license.html"><span class="section-card-title">License</span><span class="section-card-desc">MIT</span></a></div>
+        <p>Zero-dependency JavaScript web components for displaying compact summaries of IIIF Presentation API v2 and v3 manifests. Show the manifest title, summary, rights/license, thumbnail, canvas count, and up to four metadata fields without loading a heavy IIIF viewer. Optionally show embedded annotation counts and declared extension contexts.</p>
+<p>Package: <code>@micropasts/iiif-manifest-summary</code> · <a href="../index.html">Live Demo</a> · <a href="../playground.html">Configuration Playground</a> · <a href="../guide/index.html">Documentation</a></p>
+<figure class="doc-figure"><img src="../images/screenshot-summary-iiif.png" alt="A screenshot of the IIIF Manifest Summary demo" loading="lazy" /><figcaption>A screenshot of the IIIF Manifest Summary demo</figcaption></figure>
+<h2 id="features">Features<a class="heading-anchor" href="#features" aria-label="Link to Features">#</a></h2>
+<ul><li>IIIF Presentation API v2 and v3 support</li><li>Named shadow-DOM and Tailwind CSS/light-DOM components</li><li>Fetches manifests with the browser <code>fetch()</code> API</li><li>Shared in-memory fetch and summary cache</li><li>Optional counts of embedded annotations and display of extension contexts</li><li>Loading and fetch-error states</li><li>HTML-safe plain-text summaries and metadata</li><li>Long descriptions have a compact preview and an accessible read-more control</li><li>Creative Commons and RightsStatements-friendly license labels</li><li>Clickable thumbnails with a native modal/overlay</li><li>Copy-to-clipboard URI button</li><li>Composed <code>heritage:select</code> event</li><li>Support for IIIF language maps and legacy v2 values</li><li>Custom templates for the shadow-DOM component</li><li>No runtime dependencies</li></ul>
+        <nav class="pager" aria-label="Pagination"><a class="pager-link next" href="./installation.html"><span class="pager-dir">Next →</span><span class="pager-title">Installation</span></a></nav>
+        <footer class="docs-footer">
+          <span>Synced automatically from <code>README.md</code> · <code>@micropasts/iiif-manifest-summary</code></span>
+          <span class="docs-footer-links">
+            <a href="../playground.html">Configuration Playground</a>
+            <a href="../index.html">Open Live Demo →</a>
+          </span>
+        </footer>
+      </main>
+
+      <aside class="toc" aria-label="On this page"><div class="sidebar-label">On This Page</div><ul class="toc-list"><li class="toc-item depth-2"><a href="#features">Features</a></li></ul></aside>
+    </div>
+
+    <script src="./docs.js"></script>
+  </body>
+</html>

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JavaScript API — IIIF Manifest Summary Card Docs</title>
+    <meta name="description" content="All named exports are exported from the package entry point." />
+    <link rel="stylesheet" href="./docs.css" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('iiif-demo-theme');
+          var isDark = t === 'dark' || (t !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to documentation content</a>
+    <div id="docs-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          id="docs-menu-toggle"
+          type="button"
+          class="btn menu-toggle"
+          aria-expanded="false"
+          aria-controls="docs-sidebar"
+          aria-label="Toggle documentation navigation"
+        >
+          Menu
+        </button>
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">IMS</span>
+          <span>IIIF Manifest Summary</span>
+          <span class="brand-badge">Docs</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <div class="search-wrap">
+          <label class="sr-only" for="docs-search-input">Search documentation</label>
+          <input
+            id="docs-search-input"
+            type="search"
+            class="search-input"
+            placeholder="Search docs (press /)…"
+            autocomplete="off"
+          />
+          <div id="docs-search-results" class="search-results" role="region" aria-label="Search results"></div>
+        </div>
+        <button id="docs-theme-toggle" type="button" class="btn" aria-pressed="false">Dark</button>
+        <a class="btn" href="../playground.html">Playground</a>
+        <a class="btn btn-primary" href="../index.html">Launch Live Demo</a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav id="docs-sidebar" class="sidebar" aria-label="Documentation sections">
+        <div class="sidebar-label">Guide</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="./index.html">Overview &amp; Features</a></li>
+<li><a class="nav-link" href="./installation.html">Installation</a></li>
+<li><a class="nav-link" href="./components.html">Components</a></li>
+<li><a class="nav-link" href="./listening-to-external-selection-events.html">Listening to external selection events</a></li>
+<li><a class="nav-link" href="./selection-event.html">Selection event</a></li>
+<li><a class="nav-link" href="./public-methods.html">Public methods</a></li>
+<li><a class="nav-link" href="./javascript-api.html" aria-current="page">JavaScript API</a></li>
+<li><a class="nav-link" href="./configuration-playground.html">Configuration Playground</a></li>
+<li><a class="nav-link" href="./demo.html">Demo</a></li>
+<li><a class="nav-link" href="./architecture.html">Architecture</a></li>
+<li><a class="nav-link" href="./build.html">Build</a></li>
+<li><a class="nav-link" href="./publishing.html">Publishing</a></li>
+<li><a class="nav-link" href="./browser-support.html">Browser support</a></li>
+<li><a class="nav-link" href="./license.html">License</a></li>
+        </ul>
+      </nav>
+
+      <main id="main-content" class="content">
+        <div class="page-eyebrow">IIIF Manifest Summary Guide</div>
+        <h1>JavaScript API</h1>
+        
+        <p>All named exports are exported from the package entry point.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">import {
+  summarizeManifest,
+  seedManifest,
+  clearManifestCache,
+  fetchManifestSummary,
+  emitManifestSelect,
+  copyTextToClipboard,
+  stripHtml,
+  formatRightsLabel,
+  IiifManifestSummary,
+  IiifManifestSummaryTailwind,
+} from &#39;@micropasts/iiif-manifest-summary&#39;;</code></pre></div>
+<p>Subpath exports are also declared:</p>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th scope="col">Import</th><th scope="col">Exports</th></tr></thead><tbody><tr><td><code>@micropasts/iiif-manifest-summary/core</code></td><td>Core utilities</td></tr><tr><td><code>@micropasts/iiif-manifest-summary/shadow</code></td><td>Shadow-DOM component</td></tr><tr><td><code>@micropasts/iiif-manifest-summary/tailwind</code></td><td>Tailwind component</td></tr></tbody></table></div>
+<h3 id="summarizemanifestmanifest-manifesturi"><code>summarizeManifest(manifest, manifestUri?)</code><a class="heading-anchor" href="#summarizemanifestmanifest-manifesturi" aria-label="Link to summarizeManifest(manifest, manifestUri?)">#</a></h3>
+<p>Normalizes a raw IIIF v2 or v3 manifest object into a summary object.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">const summary = summarizeManifest(rawManifest, &#39;https://example.org/manifest&#39;);</code></pre></div>
+<p>The returned shape is:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">{
+  uri: &#39;https://example.org/manifest&#39;,
+  version: &#39;IIIF v3&#39;,
+  label: &#39;Manifest title&#39;,
+  summary: &#39;Short description&#39;,
+  fullSummary: &#39;Short description&#39;,
+  rights: &#39;http://creativecommons.org/licenses/by/4.0/&#39;,
+  rightsLabel: &#39;CC BY 4.0&#39;,
+  thumbnail: &#39;https://example.org/thumbnail.jpg&#39;,
+  paintingThumbnail: &#39;https://example.org/image/full/200,/0/default.jpg&#39;,
+  canvasCount: 12,
+  annotationCount: 3,
+  extensions: [&#39;http://iiif.io/api/extension/navplace/context.json&#39;],
+  metadata: [
+    { label: &#39;Repository&#39;, value: &#39;Example Archive&#39; },
+  ],
+  allMetadata: [
+    { label: &#39;Repository&#39;, value: &#39;Example Archive&#39; },
+  ],
+  // present on fetch failure only:
+  error: true,
+}</code></pre></div>
+<p>The normalizer:</p>
+<ul><li>Detects v3 from a Presentation 3 context or a top-level <code>items</code> array</li><li>Prefers v3 <code>summary</code>, then v2 <code>description</code></li><li>Returns the full plain-text description in <code>fullSummary</code> and a preview of at most 220 characters in <code>summary</code> (shortened at a word boundary when possible)</li><li>Uses v3 <code>rights</code>, or v2 <code>license</code></li><li>Checks a v3 manifest thumbnail, v2 sequence thumbnail, or v3 first-canvas thumbnail</li><li>Separately exposes the first embedded canvas&#39;s painting image as <code>paintingThumbnail</code> for the opt-in display fallback</li><li>Counts <code>items</code> that are canvases or falls back to v2 sequence canvases</li><li>Counts embedded Web Annotation objects in <code>annotationCount</code> and returns top-level additional context URI strings in <code>extensions</code>; see <a href="components.html#optional-annotations-and-extensions">Optional annotations and extensions</a></li><li><code>metadata</code> includes entries with values from the first four manifest metadata entries; <code>allMetadata</code> includes all entries with values for explicit label selection</li></ul>
+<p>Language-map values prefer the <code>en</code> language, then <code>none</code>, then the first available language. Arrays are joined with <code> · </code>.</p>
+<h3 id="fetchmanifestsummaryuri"><code>fetchManifestSummary(uri)</code><a class="heading-anchor" href="#fetchmanifestsummaryuri" aria-label="Link to fetchManifestSummary(uri)">#</a></h3>
+<p>Fetches and summarizes a manifest URI.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">const summary = await fetchManifestSummary(
+  &#39;https://example.org/iiif/manifest.json&#39;,
+);</code></pre></div>
+<p>The request sends <code>Accept: application/json</code>. Concurrent requests for the same URI share an in-flight promise. HTTP and network failures return an error summary rather than rejecting:</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">{
+  uri,
+  version: &#39;IIIF&#39;,
+  label: uri,
+  summary: &#39;Unable to load manifest (HTTP 404).&#39;,
+  fullSummary: &#39;Unable to load manifest (HTTP 404).&#39;,
+  rights: &#39;Unavailable&#39;,
+  thumbnail: null,
+  paintingThumbnail: null,
+  canvasCount: 0,
+  annotationCount: null,
+  extensions: [],
+  metadata: [],
+  error: true,
+}</code></pre></div>
+<h3 id="seedmanifesturi-manifestjson"><code>seedManifest(uri, manifestJson)</code><a class="heading-anchor" href="#seedmanifesturi-manifestjson" aria-label="Link to seedManifest(uri, manifestJson)">#</a></h3>
+<p>Places a raw manifest into the summary cache. This is useful for server-rendered data, testing, demos, and offline sandboxes.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">seedManifest(&#39;https://example.org/manifest.json&#39;, rawManifestJson);
+
+const summary = await fetchManifestSummary(
+  &#39;https://example.org/manifest.json&#39;,
+);</code></pre></div>
+<h3 id="clearmanifestcache"><code>clearManifestCache()</code><a class="heading-anchor" href="#clearmanifestcache" aria-label="Link to clearManifestCache()">#</a></h3>
+<p>Clears the successful summary cache. In-flight fetches are not cancelled or cleared.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">clearManifestCache();</code></pre></div>
+<h3 id="emitmanifestselecttarget-summary"><code>emitManifestSelect(target, summary)</code><a class="heading-anchor" href="#emitmanifestselecttarget-summary" aria-label="Link to emitManifestSelect(target, summary)">#</a></h3>
+<p>Dispatches <code>heritage:select</code> from <code>target</code> with a selected subset of summary fields. It is also used internally by the components.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">emitManifestSelect(document.querySelector(&#39;.container&#39;), summary);</code></pre></div>
+<h3 id="copytexttoclipboardtext"><code>copyTextToClipboard(text)</code><a class="heading-anchor" href="#copytexttoclipboardtext" aria-label="Link to copyTextToClipboard(text)">#</a></h3>
+<p>Copies text using <code>navigator.clipboard</code> in a secure context and falls back to a temporary textarea and <code>document.execCommand(&#39;copy&#39;)</code>.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">const copied = await copyTextToClipboard(&#39;https://example.org/manifest.json&#39;);</code></pre></div>
+<p>Returns <code>true</code> when the copy operation reports success, otherwise <code>false</code>.</p>
+<h3 id="striphtmlvalue"><code>stripHtml(value)</code><a class="heading-anchor" href="#striphtmlvalue" aria-label="Link to stripHtml(value)">#</a></h3>
+<p>Converts HTML markup to plain text. It is used for manifest labels, summaries, and metadata values. The browser implementation uses <code>DOMParser</code>; a built-in fallback handles tags and common character references.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">stripHtml(&#39;&lt;p&gt;A &lt;strong&gt;plain&lt;/strong&gt; description &amp;amp; title.&lt;/p&gt;&#39;);
+// &#39;A plain description &amp; title.&#39;</code></pre></div>
+<h3 id="formatrightslabelrights"><code>formatRightsLabel(rights)</code><a class="heading-anchor" href="#formatrightslabelrights" aria-label="Link to formatRightsLabel(rights)">#</a></h3>
+<p>Converts common Creative Commons and RightsStatements URIs into readable labels.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">js</span><button type="button" class="copy-btn" data-copy-code aria-label="Copy js code snippet">Copy</button></div><pre tabindex="0"><code class="language-js">formatRightsLabel(&#39;http://creativecommons.org/licenses/by-sa/4.0/&#39;);
+// &#39;CC BY-SA 4.0&#39;
+
+formatRightsLabel(&#39;http://creativecommons.org/licenses/cc-by/4.0/&#39;);
+// &#39;CC BY 4.0&#39;
+
+formatRightsLabel(&#39;http://rightsstatements.org/vocab/InC-EDU/1.0/&#39;);
+// &#39;In Copyright - Educational Use&#39;</code></pre></div>
+<p>The <code>cc-by</code> form is recognized for display, but the canonical Creative Commons URL uses <code>by</code> rather than <code>cc-by</code>. The original URI is preserved.</p>
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="./public-methods.html"><span class="pager-dir">← Previous</span><span class="pager-title">Public methods</span></a><a class="pager-link next" href="./configuration-playground.html"><span class="pager-dir">Next →</span><span class="pager-title">Configuration Playground</span></a></nav>
+        <footer class="docs-footer">
+          <span>Synced automatically from <code>README.md</code> · <code>@micropasts/iiif-manifest-summary</code></span>
+          <span class="docs-footer-links">
+            <a href="../playground.html">Configuration Playground</a>
+            <a href="../index.html">Open Live Demo →</a>
+          </span>
+        </footer>
+      </main>
+
+      <aside class="toc" aria-label="On this page"><div class="sidebar-label">On This Page</div><ul class="toc-list"><li class="toc-item depth-3"><a href="#summarizemanifestmanifest-manifesturi">summarizeManifest(manifest, manifestUri?)</a></li><li class="toc-item depth-3"><a href="#fetchmanifestsummaryuri">fetchManifestSummary(uri)</a></li><li class="toc-item depth-3"><a href="#seedmanifesturi-manifestjson">seedManifest(uri, manifestJson)</a></li><li class="toc-item depth-3"><a href="#clearmanifestcache">clearManifestCache()</a></li><li class="toc-item depth-3"><a href="#emitmanifestselecttarget-summary">emitManifestSelect(target, summary)</a></li><li class="toc-item depth-3"><a href="#copytexttoclipboardtext">copyTextToClipboard(text)</a></li><li class="toc-item depth-3"><a href="#striphtmlvalue">stripHtml(value)</a></li><li class="toc-item depth-3"><a href="#formatrightslabelrights">formatRightsLabel(rights)</a></li></ul></aside>
+    </div>
+
+    <script src="./docs.js"></script>
+  </body>
+</html>

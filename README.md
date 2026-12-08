@@ -2,42 +2,9 @@
 
 Zero-dependency JavaScript web components for displaying compact summaries of IIIF Presentation API v2 and v3 manifests. Show the manifest title, summary, rights/license, thumbnail, canvas count, and up to four metadata fields without loading a heavy IIIF viewer. Optionally show embedded annotation counts and declared extension contexts.
 
-Package: `@micropasts/iiif-manifest-summary`
+Package: `@micropasts/iiif-manifest-summary` · [Live Demo](https://micropasts.github.io/iiif-manifest-summary/) · [Configuration Playground](https://micropasts.github.io/iiif-manifest-summary/playground.html) · [Documentation](https://micropasts.github.io/iiif-manifest-summary/guide/index.html)
 
-## Contents
-
-- [Screenshot](#screenshot)
-- [Features](#features)
-- [Installation](#installation)
-  - [npm](#npm)
-  - [CDN](#cdn)
-- [Components](#components)
-  - [Shadow DOM component](#iiif-manifest-summary--shadow-dom)
-  - [Tailwind/light DOM component](#iiif-manifest-summary-tw--tailwindlight-dom)
-  - [Display configuration](#display-configuration)
-  - [Optional annotations and extensions](#optional-annotations-and-extensions)
-- [Listening to external selection events](#listening-to-external-selection-events)
-- [Selection event](#selection-event)
-- [Public methods](#public-methods)
-- [JavaScript API](#javascript-api)
-  - [`summarizeManifest`](#summarizemanifestmanifest-manifesturi)
-  - [`fetchManifestSummary`](#fetchmanifestsummaryuri)
-  - [`seedManifest`](#seedmanifesturi-manifestjson)
-  - [`clearManifestCache`](#clearmanifestcache)
-  - [`emitManifestSelect`](#emitmanifestselecttarget-summary)
-  - [`copyTextToClipboard`](#copytexttoclipboardtext)
-  - [`stripHtml`](#striphtmlvalue)
-  - [`formatRightsLabel`](#formatrightslabelrights)
-- [Demo](#demo)
-- [Architecture](#architecture)
-- [Build](#build)
-- [Publishing](#publishing)
-- [Browser support](#browser-support)
-- [License](#license)
-
-## Screenshot
-
-![A screenshot of the demo](./images/screenshot-summary-iiif.png)
+![A screenshot of the IIIF Manifest Summary demo](./images/screenshot-summary-iiif.png)
 
 ## Features
 
@@ -127,6 +94,9 @@ It is registered globally under `iiif-manifest-summary` when it is not already d
 | Attribute | Required | Values | Description |
 | --- | --- | --- | --- |
 | `manifest` | Yes | Manifest URL | URI to fetch and summarize. Initial load and subsequent changes are supported. |
+| `lang` | No | Language code (`en`, `cy`, `fr`, …) | Preferred language for IIIF language maps and built-in UI labels (English, Welsh, and French built in). |
+| `viewer` | No | `mirador`, `uv`, `theseus`, `clover`, or URL with `{manifest}` | Adds an **Open in viewer** link in the card footer. |
+| `loading` | No | `lazy` or omitted | Defers fetching the manifest until the card nears the viewport (via `IntersectionObserver`). |
 | `listen` | No | Custom event name | Listens for the named window event and uses `event.detail.manifest` to change manifests. |
 | `theme` | No | `light`, `dark`, or omitted | Controls the built-in theme. `light` forces the light colors; `dark` forces dark colors; omitted follows `prefers-color-scheme: dark`. |
 | `hide-inspect` | No | Boolean attribute | Hides the Inspect button in the built-in template; omitted by default. |
@@ -290,6 +260,22 @@ IiifManifestSummaryTailwind.classes.card =
 IiifManifestSummaryTailwind.classes.btn =
   'rounded border px-2 py-1 text-xs';
 ```
+
+### `<iiif-manifest-list>` — Multi-Manifest & Collection Grid
+
+Render a responsive grid of summary cards from a comma/newline-separated list of manifest URLs or a IIIF Presentation v2/v3 Collection URL:
+
+```html
+<iiif-manifest-list
+  collection="https://example.org/iiif/collection.json"
+  variant="shadow"
+  lang="cy"
+  viewer="mirador"
+  loading="lazy"
+></iiif-manifest-list>
+```
+
+Use `manifests="url1, url2"` for explicit lists, `variant="tailwind"` to render `<iiif-manifest-summary-tw>` cards, and pass any display attribute (`theme`, `lang`, `viewer`, `loading`, `fields`, `metadata-fields`, `hide-inspect`, `hide-copy`, `show-annotation-count`, `show-extensions`, `use-painting-thumbnail`) through to every card.
 
 ### Display configuration
 
@@ -666,18 +652,29 @@ formatRightsLabel('http://rightsstatements.org/vocab/InC-EDU/1.0/');
 The `cc-by` form is recognized for display, but the canonical Creative Commons
 URL uses `by` rather than `cc-by`. The original URI is preserved.
 
+## Configuration Playground
+
+Use the interactive [Configuration Playground](https://micropasts.github.io/iiif-manifest-summary/playground.html) to experiment with both `<iiif-manifest-summary>` (Shadow DOM) and `<iiif-manifest-summary-tw>` (Tailwind Light DOM) before embedding them in your site:
+
+- Switch between offline-safe sample manifests (v2 and v3), live Getty and IIIF Cookbook manifests, or paste any custom IIIF manifest URL.
+- Toggle every display attribute (`theme`, `card-class`, `hide-inspect`, `inspect-label`, `hide-copy`, `show-annotation-count`, `show-extensions`, `extensions`, `use-painting-thumbnail`).
+- Filter visible sections with `fields` checkboxes and select specific `metadata-fields` labels.
+- Customize Shadow DOM CSS variables (`--iiif-accent`, `--iiif-radius`) and copy starter snippets for **HTML**, **CDN**, **React**, **Vue**, or **WordPress**, or a shareable URL with your configuration encoded in query parameters.
+- Inspect extracted manifest properties and common issues (missing thumbnail, missing rights, CORS/network errors, empty metadata) in the built-in **Manifest Checker**.
+- Test `lang` (`en`, `cy`, `fr`), external `viewer` links (`mirador`, `uv`, `theseus`, `clover`), and `loading="lazy"`.
+- Click **Inspect** in the live preview to observe the composed `heritage:select` event payload in real time.
+
 ## Demo
 
-Run the local demo:
+Run the local demo, configuration playground, and documentation site:
 
 ```bash
 npm run dev
 ```
 
-This builds `dist/` and `docs/`, then serves the demo directory on a local development server.
+This builds `dist/` and `docs/` (including `docs/playground.html` and the multi-page `docs/guide/` site synced from `README.md`), then serves `docs/` on a local development server.
 
-Demo source files live in `demo/`; the build copies them into the deployable
-`docs/` directory. Library source remains in `src/`.
+Demo and playground source files live in `demo/`; the build copies them into the deployable `docs/` directory. Library source remains in `src/`.
 
 Open the demo to compare the Tailwind light-DOM component with the shadow-DOM component and see the IIIF Cookbook annotation and geographic extension examples. Select **Inspect** on any card to load its manifest in an embedded `@micropasts/iiif-viewer`. The viewer is loaded on demand from esm.sh and follows the demo theme; it requires network access to the CDN, the selected manifest, and its image services. Manifest and image servers must allow browser access.
 
@@ -749,7 +746,17 @@ The build script creates:
 - `dist/iiif-manifest-summary.iife.js`
 - `docs/iiif-manifest-summary.esm.js`
 - `docs/index.html`
+- `docs/playground.html`, `docs/playground.js`, and `docs/playground-config.js`
 - `docs/demo-viewer.js`, `docs/demo-viewer-frame.html`, and `docs/demo-viewer-frame.js`
+- `docs/images/` (screenshots synced from `images/`)
+- `docs/guide/` (multi-page documentation site synced from `README.md` with search index, dark/light theme sync, copyable code snippets, and Mermaid diagrams)
+- `docs/.nojekyll`
+
+To regenerate only the multi-page documentation site from `README.md` without rebuilding the bundles:
+
+```bash
+npm run docs:sync
+```
 
 The IIFE build exposes the package API through `window.IiifManifestSummaryLib`.
 

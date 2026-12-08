@@ -1,0 +1,218 @@
+[
+  {
+    "title": "Overview & Features",
+    "pageTitle": "IIIF Manifest Summary Card",
+    "href": "./index.html",
+    "excerpt": "Zero-dependency JavaScript web components for displaying compact summaries of IIIF Presentation API v2 and v3 manifests. Show the manifest title, summary, rights/license, thumbnail, canvas count, and up to four metadata fields without loading a heavy IIIF viewer. Optionally show embedded annotation counts and declared extension contexts."
+  },
+  {
+    "title": "Features",
+    "pageTitle": "Overview & Features",
+    "href": "./index.html#features",
+    "excerpt": "IIIF Presentation API v2 and v3 support Named shadow-DOM and Tailwind CSS/light-DOM components Fetches manifests with the browser fetch() API Shared in-memory f"
+  },
+  {
+    "title": "Installation",
+    "pageTitle": "Installation",
+    "href": "./installation.html",
+    "excerpt": "Import the package in an application with a bundler or import map, then add a\ncard with a manifest URL:"
+  },
+  {
+    "title": "npm",
+    "pageTitle": "Installation",
+    "href": "./installation.html#npm",
+    "excerpt": "Import the package in an application with a bundler or import map, then add a card with a manifest URL:"
+  },
+  {
+    "title": "CDN",
+    "pageTitle": "Installation",
+    "href": "./installation.html#cdn",
+    "excerpt": "The IIFE build exposes window.IiifManifestSummaryLib:"
+  },
+  {
+    "title": "Components",
+    "pageTitle": "Components",
+    "href": "./components.html",
+    "excerpt": "Choose the shadow-DOM component for built-in, isolated styling, or the light-DOM\ncomponent when your application supplies Tailwind CSS. Both use the same\nnormalization, cache, even"
+  },
+  {
+    "title": "<iiif-manifest-summary> — Shadow DOM",
+    "pageTitle": "Components",
+    "href": "./components.html#iiif-manifest-summary-shadow-dom",
+    "excerpt": "The default component renders inside an open shadow root and is isolated from page styles."
+  },
+  {
+    "title": "Attributes",
+    "pageTitle": "Components",
+    "href": "./components.html#attributes",
+    "excerpt": "Choose the shadow-DOM component for built-in, isolated styling, or the light-DOM\ncomponent when your application supplies Tailwind CSS. Both use the same\nnormalization, cache, even"
+  },
+  {
+    "title": "CSS custom properties",
+    "pageTitle": "Components",
+    "href": "./components.html#css-custom-properties",
+    "excerpt": "These variables can be set on the host element:"
+  },
+  {
+    "title": "Shadow parts",
+    "pageTitle": "Components",
+    "href": "./components.html#shadow-parts",
+    "excerpt": "The built-in template exposes the following parts for ::part(...) styling:"
+  },
+  {
+    "title": "Custom template",
+    "pageTitle": "Components",
+    "href": "./components.html#custom-template",
+    "excerpt": "Pass a render function to IiifManifestSummary.setTemplate(...) to replace the built-in card template for every shadow-DOM component:"
+  },
+  {
+    "title": "<iiif-manifest-summary-tw> — Tailwind/light DOM",
+    "pageTitle": "Components",
+    "href": "./components.html#iiif-manifest-summary-tw-tailwindlight-dom",
+    "excerpt": "This component renders directly into the host element, so its utility classes can be scanned and provided by Tailwind in the host application."
+  },
+  {
+    "title": "Attributes",
+    "pageTitle": "Components",
+    "href": "./components.html#attributes-2",
+    "excerpt": "The component's dark: utilities follow the host application's Tailwind dark-mode configuration. With Tailwind's default media-based strategy, they automatically"
+  },
+  {
+    "title": "Static Tailwind classes",
+    "pageTitle": "Components",
+    "href": "./components.html#static-tailwind-classes",
+    "excerpt": "The Tailwind component's default class groups are available as IiifManifestSummaryTailwind.classes and can be overridden before rendering:"
+  },
+  {
+    "title": "<iiif-manifest-list> — Multi-Manifest & Collection Grid",
+    "pageTitle": "Components",
+    "href": "./components.html#iiif-manifest-list-multi-manifest-collection-grid",
+    "excerpt": "Render a responsive grid of summary cards from a comma/newline-separated list of manifest URLs or a IIIF Presentation v2/v3 Collection URL:"
+  },
+  {
+    "title": "Display configuration",
+    "pageTitle": "Components",
+    "href": "./components.html#display-configuration",
+    "excerpt": "The following options work on both component variants. They control the built-in templates, not custom shadow-DOM templates. By default the standard card sectio"
+  },
+  {
+    "title": "Optional annotations and extensions",
+    "pageTitle": "Components",
+    "href": "./components.html#optional-annotations-and-extensions",
+    "excerpt": "Both components can opt into these indicators independently:"
+  },
+  {
+    "title": "Listening to external selection events",
+    "pageTitle": "Listening to external selection events",
+    "href": "./listening-to-external-selection-events.html",
+    "excerpt": "Set listen to an event name on either component:"
+  },
+  {
+    "title": "Selection event",
+    "pageTitle": "Selection event",
+    "href": "./selection-event.html",
+    "excerpt": "Both components dispatch a bubbling, composed heritage:select event when Inspect is clicked. composed: true allows the event to cross the shadow-DOM boundary."
+  },
+  {
+    "title": "Public methods",
+    "pageTitle": "Public methods",
+    "href": "./public-methods.html",
+    "excerpt": "Methods are available on component instances:"
+  },
+  {
+    "title": "JavaScript API",
+    "pageTitle": "JavaScript API",
+    "href": "./javascript-api.html",
+    "excerpt": "All named exports are exported from the package entry point."
+  },
+  {
+    "title": "summarizeManifest(manifest, manifestUri?)",
+    "pageTitle": "JavaScript API",
+    "href": "./javascript-api.html#summarizemanifestmanifest-manifesturi",
+    "excerpt": "Normalizes a raw IIIF v2 or v3 manifest object into a summary object."
+  },
+  {
+    "title": "fetchManifestSummary(uri)",
+    "pageTitle": "JavaScript API",
+    "href": "./javascript-api.html#fetchmanifestsummaryuri",
+    "excerpt": "Fetches and summarizes a manifest URI."
+  },
+  {
+    "title": "seedManifest(uri, manifestJson)",
+    "pageTitle": "JavaScript API",
+    "href": "./javascript-api.html#seedmanifesturi-manifestjson",
+    "excerpt": "Places a raw manifest into the summary cache. This is useful for server-rendered data, testing, demos, and offline sandboxes."
+  },
+  {
+    "title": "clearManifestCache()",
+    "pageTitle": "JavaScript API",
+    "href": "./javascript-api.html#clearmanifestcache",
+    "excerpt": "Clears the successful summary cache. In-flight fetches are not cancelled or cleared."
+  },
+  {
+    "title": "emitManifestSelect(target, summary)",
+    "pageTitle": "JavaScript API",
+    "href": "./javascript-api.html#emitmanifestselecttarget-summary",
+    "excerpt": "Dispatches heritage:select from target with a selected subset of summary fields. It is also used internally by the components."
+  },
+  {
+    "title": "copyTextToClipboard(text)",
+    "pageTitle": "JavaScript API",
+    "href": "./javascript-api.html#copytexttoclipboardtext",
+    "excerpt": "Copies text using navigator.clipboard in a secure context and falls back to a temporary textarea and document.execCommand('copy')."
+  },
+  {
+    "title": "stripHtml(value)",
+    "pageTitle": "JavaScript API",
+    "href": "./javascript-api.html#striphtmlvalue",
+    "excerpt": "Converts HTML markup to plain text. It is used for manifest labels, summaries, and metadata values. The browser implementation uses DOMParser; a built-in fallba"
+  },
+  {
+    "title": "formatRightsLabel(rights)",
+    "pageTitle": "JavaScript API",
+    "href": "./javascript-api.html#formatrightslabelrights",
+    "excerpt": "Converts common Creative Commons and RightsStatements URIs into readable labels."
+  },
+  {
+    "title": "Configuration Playground",
+    "pageTitle": "Configuration Playground",
+    "href": "./configuration-playground.html",
+    "excerpt": "Use the interactive Configuration Playground to experiment with both <iiif-manifest-summary> (Shadow DOM) and <iiif-manifest-summary-tw> (Tailwind Light DOM) before embedding them "
+  },
+  {
+    "title": "Demo",
+    "pageTitle": "Demo",
+    "href": "./demo.html",
+    "excerpt": "Run the local demo, configuration playground, and documentation site:"
+  },
+  {
+    "title": "Architecture",
+    "pageTitle": "Architecture",
+    "href": "./architecture.html",
+    "excerpt": "subgraph Core[\"JavaScript API and Core\"]\n        Fetch[\"fetchManifestSummary\"]\n        Cache[\"In-memory summary cache<br/>and in-flight requests\"]\n        Normalize[\"IIIF v2/v3 nor"
+  },
+  {
+    "title": "Build",
+    "pageTitle": "Build",
+    "href": "./build.html",
+    "excerpt": "The build script creates:"
+  },
+  {
+    "title": "Publishing",
+    "pageTitle": "Publishing",
+    "href": "./publishing.html",
+    "excerpt": "The package is authored by Daniel Pett and published as\n@micropasts/iiif-manifest-summary. To release it:"
+  },
+  {
+    "title": "Browser support",
+    "pageTitle": "Browser support",
+    "href": "./browser-support.html",
+    "excerpt": "The components use standard custom elements, shadow DOM, fetch, Map, async/await, and template literals. Serve module builds over HTTP(S); opening module files directly with file:/"
+  },
+  {
+    "title": "License",
+    "pageTitle": "License",
+    "href": "./license.html",
+    "excerpt": "MIT"
+  }
+]

@@ -1,5 +1,118 @@
 const MANIFEST_CACHE = new Map();
+const RAW_MANIFEST_CACHE = new Map();
 const IN_FLIGHT = new Map();
+
+export const UI_LABELS = {
+  en: {
+    inspect: 'Inspect',
+    copyUri: 'Copy URI',
+    copied: 'Copied',
+    readMore: 'Read more',
+    readLess: 'Read less',
+    rights: 'Rights',
+    canvases: 'canvas(es)',
+    embeddedAnnotations: 'Embedded annotations',
+    extensions: 'Extensions / additional contexts',
+    noneDeclared: 'None declared',
+    openInViewer: 'Open in viewer',
+    openManifest: 'Open manifest directly',
+    close: 'Close',
+    loading: 'Loading IIIF manifest summary…',
+  },
+  cy: {
+    inspect: 'Archwilio',
+    copyUri: 'Copïo URI',
+    copied: 'Copïwyd',
+    readMore: 'Darllen mwy',
+    readLess: 'Darllen llai',
+    rights: 'Hawliau',
+    canvases: 'cynfas(au)',
+    embeddedAnnotations: 'Anodiadau mewnosodedig',
+    extensions: 'Estyniadau / cyd-destunau ychwanegol',
+    noneDeclared: 'Dim wedi’u datgan',
+    openInViewer: 'Agor yn y gwyliwr',
+    openManifest: 'Agor y maniffest yn uniongyrchol',
+    close: 'Cau',
+    loading: 'Yn llwytho crynodeb maniffest IIIF…',
+  },
+  fr: {
+    inspect: 'Inspecter',
+    copyUri: 'Copier l’URI',
+    copied: 'Copié',
+    readMore: 'Lire la suite',
+    readLess: 'Réduire',
+    rights: 'Droits',
+    canvases: 'canevas',
+    embeddedAnnotations: 'Annotations intégrées',
+    extensions: 'Extensions / contextes supplémentaires',
+    noneDeclared: 'Aucune déclarée',
+    openInViewer: 'Ouvrir dans la visionneuse',
+    openManifest: 'Ouvrir le manifeste directement',
+    close: 'Fermer',
+    loading: 'Chargement du résumé du manifeste IIIF…',
+  },
+};
+
+export function getUiLabels(lang = 'en', overrides = null) {
+  const baseLang = String(lang || 'en').trim().toLowerCase().split('-')[0];
+  const base = UI_LABELS[baseLang] || UI_LABELS.en;
+  return overrides && typeof overrides === 'object' ? { ...base, ...overrides } : { ...base };
+}
+
+export const VIEWER_TEMPLATES = {
+  mirador: 'https://projectmirador.org/embed/?iiif-content={manifest}',
+  uv: 'https://uv-v4.netlify.app/#?manifest={manifest}',
+  theseus: 'https://theseusviewer.org/?iiif-content={manifest}',
+  clover: 'https://samvera-labs.github.io/clover-iiif/docs/viewer/demo?iiif-content={manifest}',
+};
+
+export function buildViewerUrl(viewer, manifestUri) {
+  const v = String(viewer || '').trim();
+  const uri = String(manifestUri || '').trim();
+  if (!v || !uri) return null;
+  const preset = VIEWER_TEMPLATES[v.toLowerCase()];
+  if (preset) {
+    return preset.replace('{manifest}', encodeURIComponent(uri));
+  }
+  if (/^https?:\/\//i.test(v) && v.includes('{manifest}')) {
+    return v.replaceAll('{manifest}', encodeURIComponent(uri));
+  }
+  return null;
+}
+
+export function extractCollectionManifests(collection) {
+  if (!collection || typeof collection !== 'object') return [];
+  const urls = [];
+  // IIIF v3 Collection: items[]
+  if (Array.isArray(collection.items)) {
+    for (const item of collection.items) {
+      if (item && (item.type === 'Manifest' || !item.type)) {
+        const id = item.id || item['@id'];
+        if (typeof id === 'string' && id.trim()) urls.push(id.trim());
+      }
+    }
+  }
+  // IIIF v2 Collection: manifests[] or members[]
+  for (const key of ['manifests', 'members']) {
+    if (Array.isArray(collection[key])) {
+      for (const item of collection[key]) {
+        if (item && (item['@type'] === 'sc:Manifest' || item.type === 'Manifest' || key === 'manifests')) {
+          const id = item['@id'] || item.id;
+          if (typeof id === 'string' && id.trim()) urls.push(id.trim());
+        }
+      }
+    }
+  }
+  return [...new Set(urls)];
+}
+
+export async function fetchCollectionManifests(uri) {
+  if (!uri) return [];
+  const res = await fetch(uri, { headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  return extractCollectionManifests(json);
+}
 
 function pickLangValue(val, preferredLang = 'en') {
   if (!val) return '';
@@ -166,12 +279,12 @@ function extractCanvasCount(manifest) {
   return 0;
 }
 
-function extractMetadata(manifest) {
+function extractMetadata(manifest, preferredLang = 'en') {
   if (!Array.isArray(manifest.metadata)) return [];
   return manifest.metadata
     .map((entry) => ({
-      label: stripHtml(pickLangValue(entry?.label)) || 'Field',
-      value: stripHtml(pickLangValue(entry?.value)) || '',
+      label: stripHtml(pickLangValue(entry?.label, preferredLang)) || 'Field',
+      value: stripHtml(pickLangValue(entry?.value, preferredLang)) || '',
     }));
 }
 
@@ -244,21 +357,22 @@ export function updateActionVisibility(root, selector, hidden) {
   }
 }
 
-export function getInspectLabel(value) {
-  return value?.trim() || 'Inspect';
+export function getInspectLabel(value, fallback = 'Inspect') {
+  return value?.trim() || fallback;
 }
 
 /**
  * Normalize a raw IIIF v2 or v3 manifest JSON object into a compact summary.
  */
-export function summarizeManifest(manifest, manifestUri = '') {
+export function summarizeManifest(manifest, manifestUri = '', preferredLang = 'en') {
+  const lang = String(preferredLang || 'en').trim().toLowerCase() || 'en';
   const isV3 =
     String(manifest?.['@context'] || '').includes('/presentation/3/') ||
     Array.isArray(manifest?.items);
 
   const version = isV3 ? 'IIIF v3' : 'IIIF v2';
   const rawLabel =
-    pickLangValue(manifest?.label) ||
+    pickLangValue(manifest?.label, lang) ||
     manifest?.['@id'] ||
     manifest?.id ||
     manifestUri ||
@@ -266,8 +380,8 @@ export function summarizeManifest(manifest, manifestUri = '') {
   const label = stripHtml(rawLabel);
 
   const summary =
-    pickLangValue(manifest?.summary) ||
-    pickLangValue(manifest?.description) ||
+    pickLangValue(manifest?.summary, lang) ||
+    pickLangValue(manifest?.description, lang) ||
     '';
   const plainSummary = stripHtml(summary);
   const summaryCharacters = Array.from(plainSummary);
@@ -280,12 +394,12 @@ export function summarizeManifest(manifest, manifestUri = '') {
 
   const rights =
     manifest?.rights ||
-    pickLangValue(manifest?.license) ||
+    pickLangValue(manifest?.license, lang) ||
     'Not specified';
 
   const thumbnail = extractThumbnail(manifest || {});
   const canvasCount = extractCanvasCount(manifest || {});
-  const allMetadata = extractMetadata(manifest || {});
+  const allMetadata = extractMetadata(manifest || {}, lang);
   const metadata = allMetadata.slice(0, 4).filter((entry) => entry.value);
 
   return {
@@ -307,17 +421,34 @@ export function summarizeManifest(manifest, manifestUri = '') {
 }
 
 export function seedManifest(uri, manifestJson) {
-  MANIFEST_CACHE.set(uri, summarizeManifest(manifestJson, uri));
+  RAW_MANIFEST_CACHE.set(uri, manifestJson);
+  MANIFEST_CACHE.set(`${uri}::en`, summarizeManifest(manifestJson, uri, 'en'));
 }
 
 export function clearManifestCache() {
   MANIFEST_CACHE.clear();
+  RAW_MANIFEST_CACHE.clear();
 }
 
-export async function fetchManifestSummary(uri) {
+export async function fetchManifestSummary(uri, options = {}) {
   if (!uri) return null;
-  if (MANIFEST_CACHE.has(uri)) return MANIFEST_CACHE.get(uri);
-  if (IN_FLIGHT.has(uri)) return IN_FLIGHT.get(uri);
+  const lang = String(options?.lang || 'en').trim().toLowerCase() || 'en';
+  const cacheKey = `${uri}::${lang}`;
+  if (MANIFEST_CACHE.has(cacheKey)) return MANIFEST_CACHE.get(cacheKey);
+  if (RAW_MANIFEST_CACHE.has(uri)) {
+    const summary = summarizeManifest(RAW_MANIFEST_CACHE.get(uri), uri, lang);
+    MANIFEST_CACHE.set(cacheKey, summary);
+    return summary;
+  }
+  if (IN_FLIGHT.has(uri)) {
+    const rawOrError = await IN_FLIGHT.get(uri);
+    if (rawOrError?.__raw) {
+      const summary = summarizeManifest(rawOrError.__raw, uri, lang);
+      MANIFEST_CACHE.set(cacheKey, summary);
+      return summary;
+    }
+    return rawOrError;
+  }
 
   const promise = fetch(uri, { headers: { Accept: 'application/json' } })
     .then((res) => {
@@ -325,19 +456,22 @@ export async function fetchManifestSummary(uri) {
       return res.json();
     })
     .then((json) => {
-      const summary = summarizeManifest(json, uri);
-      MANIFEST_CACHE.set(uri, summary);
+      RAW_MANIFEST_CACHE.set(uri, json);
       IN_FLIGHT.delete(uri);
-      return summary;
+      return { __raw: json };
     })
     .catch((err) => {
       IN_FLIGHT.delete(uri);
+      const isHttp = /^HTTP \d+/.test(err?.message || '');
+      const message = isHttp
+        ? `Unable to load manifest (${err.message}).`
+        : 'Unable to load manifest — the server may block browser access (CORS) or be unreachable.';
       return {
         uri,
         version: 'IIIF',
         label: uri,
-        summary: `Unable to load manifest (${err?.message || 'CORS or network error'}).`,
-        fullSummary: `Unable to load manifest (${err?.message || 'CORS or network error'}).`,
+        summary: message,
+        fullSummary: message,
         rights: 'Unavailable',
         rightsLabel: 'Unavailable',
         thumbnail: null,
@@ -352,7 +486,13 @@ export async function fetchManifestSummary(uri) {
     });
 
   IN_FLIGHT.set(uri, promise);
-  return promise;
+  const result = await promise;
+  if (result?.__raw) {
+    const summary = summarizeManifest(result.__raw, uri, lang);
+    MANIFEST_CACHE.set(cacheKey, summary);
+    return summary;
+  }
+  return result;
 }
 
 export function emitManifestSelect(target, data) {

@@ -1,12 +1,125 @@
 /**
- * @micropasts/iiif-manifest-summary v0.1.9
+ * @micropasts/iiif-manifest-summary v0.1.11
  * Zero-dependency IIIF Presentation v2/v3 summary Web Components
  * License: MIT
  */
 (function () {
 'use strict';
 const MANIFEST_CACHE = new Map();
+const RAW_MANIFEST_CACHE = new Map();
 const IN_FLIGHT = new Map();
+
+const UI_LABELS = {
+  en: {
+    inspect: 'Inspect',
+    copyUri: 'Copy URI',
+    copied: 'Copied',
+    readMore: 'Read more',
+    readLess: 'Read less',
+    rights: 'Rights',
+    canvases: 'canvas(es)',
+    embeddedAnnotations: 'Embedded annotations',
+    extensions: 'Extensions / additional contexts',
+    noneDeclared: 'None declared',
+    openInViewer: 'Open in viewer',
+    openManifest: 'Open manifest directly',
+    close: 'Close',
+    loading: 'Loading IIIF manifest summary…',
+  },
+  cy: {
+    inspect: 'Archwilio',
+    copyUri: 'Copïo URI',
+    copied: 'Copïwyd',
+    readMore: 'Darllen mwy',
+    readLess: 'Darllen llai',
+    rights: 'Hawliau',
+    canvases: 'cynfas(au)',
+    embeddedAnnotations: 'Anodiadau mewnosodedig',
+    extensions: 'Estyniadau / cyd-destunau ychwanegol',
+    noneDeclared: 'Dim wedi’u datgan',
+    openInViewer: 'Agor yn y gwyliwr',
+    openManifest: 'Agor y maniffest yn uniongyrchol',
+    close: 'Cau',
+    loading: 'Yn llwytho crynodeb maniffest IIIF…',
+  },
+  fr: {
+    inspect: 'Inspecter',
+    copyUri: 'Copier l’URI',
+    copied: 'Copié',
+    readMore: 'Lire la suite',
+    readLess: 'Réduire',
+    rights: 'Droits',
+    canvases: 'canevas',
+    embeddedAnnotations: 'Annotations intégrées',
+    extensions: 'Extensions / contextes supplémentaires',
+    noneDeclared: 'Aucune déclarée',
+    openInViewer: 'Ouvrir dans la visionneuse',
+    openManifest: 'Ouvrir le manifeste directement',
+    close: 'Fermer',
+    loading: 'Chargement du résumé du manifeste IIIF…',
+  },
+};
+
+function getUiLabels(lang = 'en', overrides = null) {
+  const baseLang = String(lang || 'en').trim().toLowerCase().split('-')[0];
+  const base = UI_LABELS[baseLang] || UI_LABELS.en;
+  return overrides && typeof overrides === 'object' ? { ...base, ...overrides } : { ...base };
+}
+
+const VIEWER_TEMPLATES = {
+  mirador: 'https://projectmirador.org/embed/?iiif-content={manifest}',
+  uv: 'https://uv-v4.netlify.app/#?manifest={manifest}',
+  theseus: 'https://theseusviewer.org/?iiif-content={manifest}',
+  clover: 'https://samvera-labs.github.io/clover-iiif/docs/viewer/demo?iiif-content={manifest}',
+};
+
+function buildViewerUrl(viewer, manifestUri) {
+  const v = String(viewer || '').trim();
+  const uri = String(manifestUri || '').trim();
+  if (!v || !uri) return null;
+  const preset = VIEWER_TEMPLATES[v.toLowerCase()];
+  if (preset) {
+    return preset.replace('{manifest}', encodeURIComponent(uri));
+  }
+  if (/^https?:\/\//i.test(v) && v.includes('{manifest}')) {
+    return v.replaceAll('{manifest}', encodeURIComponent(uri));
+  }
+  return null;
+}
+
+function extractCollectionManifests(collection) {
+  if (!collection || typeof collection !== 'object') return [];
+  const urls = [];
+  // IIIF v3 Collection: items[]
+  if (Array.isArray(collection.items)) {
+    for (const item of collection.items) {
+      if (item && (item.type === 'Manifest' || !item.type)) {
+        const id = item.id || item['@id'];
+        if (typeof id === 'string' && id.trim()) urls.push(id.trim());
+      }
+    }
+  }
+  // IIIF v2 Collection: manifests[] or members[]
+  for (const key of ['manifests', 'members']) {
+    if (Array.isArray(collection[key])) {
+      for (const item of collection[key]) {
+        if (item && (item['@type'] === 'sc:Manifest' || item.type === 'Manifest' || key === 'manifests')) {
+          const id = item['@id'] || item.id;
+          if (typeof id === 'string' && id.trim()) urls.push(id.trim());
+        }
+      }
+    }
+  }
+  return [...new Set(urls)];
+}
+
+async function fetchCollectionManifests(uri) {
+  if (!uri) return [];
+  const res = await fetch(uri, { headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  return extractCollectionManifests(json);
+}
 
 function pickLangValue(val, preferredLang = 'en') {
   if (!val) return '';
@@ -173,12 +286,12 @@ function extractCanvasCount(manifest) {
   return 0;
 }
 
-function extractMetadata(manifest) {
+function extractMetadata(manifest, preferredLang = 'en') {
   if (!Array.isArray(manifest.metadata)) return [];
   return manifest.metadata
     .map((entry) => ({
-      label: stripHtml(pickLangValue(entry?.label)) || 'Field',
-      value: stripHtml(pickLangValue(entry?.value)) || '',
+      label: stripHtml(pickLangValue(entry?.label, preferredLang)) || 'Field',
+      value: stripHtml(pickLangValue(entry?.value, preferredLang)) || '',
     }));
 }
 
@@ -251,21 +364,22 @@ function updateActionVisibility(root, selector, hidden) {
   }
 }
 
-function getInspectLabel(value) {
-  return value?.trim() || 'Inspect';
+function getInspectLabel(value, fallback = 'Inspect') {
+  return value?.trim() || fallback;
 }
 
 /**
  * Normalize a raw IIIF v2 or v3 manifest JSON object into a compact summary.
  */
-function summarizeManifest(manifest, manifestUri = '') {
+function summarizeManifest(manifest, manifestUri = '', preferredLang = 'en') {
+  const lang = String(preferredLang || 'en').trim().toLowerCase() || 'en';
   const isV3 =
     String(manifest?.['@context'] || '').includes('/presentation/3/') ||
     Array.isArray(manifest?.items);
 
   const version = isV3 ? 'IIIF v3' : 'IIIF v2';
   const rawLabel =
-    pickLangValue(manifest?.label) ||
+    pickLangValue(manifest?.label, lang) ||
     manifest?.['@id'] ||
     manifest?.id ||
     manifestUri ||
@@ -273,8 +387,8 @@ function summarizeManifest(manifest, manifestUri = '') {
   const label = stripHtml(rawLabel);
 
   const summary =
-    pickLangValue(manifest?.summary) ||
-    pickLangValue(manifest?.description) ||
+    pickLangValue(manifest?.summary, lang) ||
+    pickLangValue(manifest?.description, lang) ||
     '';
   const plainSummary = stripHtml(summary);
   const summaryCharacters = Array.from(plainSummary);
@@ -287,12 +401,12 @@ function summarizeManifest(manifest, manifestUri = '') {
 
   const rights =
     manifest?.rights ||
-    pickLangValue(manifest?.license) ||
+    pickLangValue(manifest?.license, lang) ||
     'Not specified';
 
   const thumbnail = extractThumbnail(manifest || {});
   const canvasCount = extractCanvasCount(manifest || {});
-  const allMetadata = extractMetadata(manifest || {});
+  const allMetadata = extractMetadata(manifest || {}, lang);
   const metadata = allMetadata.slice(0, 4).filter((entry) => entry.value);
 
   return {
@@ -314,17 +428,34 @@ function summarizeManifest(manifest, manifestUri = '') {
 }
 
 function seedManifest(uri, manifestJson) {
-  MANIFEST_CACHE.set(uri, summarizeManifest(manifestJson, uri));
+  RAW_MANIFEST_CACHE.set(uri, manifestJson);
+  MANIFEST_CACHE.set(`${uri}::en`, summarizeManifest(manifestJson, uri, 'en'));
 }
 
 function clearManifestCache() {
   MANIFEST_CACHE.clear();
+  RAW_MANIFEST_CACHE.clear();
 }
 
-async function fetchManifestSummary(uri) {
+async function fetchManifestSummary(uri, options = {}) {
   if (!uri) return null;
-  if (MANIFEST_CACHE.has(uri)) return MANIFEST_CACHE.get(uri);
-  if (IN_FLIGHT.has(uri)) return IN_FLIGHT.get(uri);
+  const lang = String(options?.lang || 'en').trim().toLowerCase() || 'en';
+  const cacheKey = `${uri}::${lang}`;
+  if (MANIFEST_CACHE.has(cacheKey)) return MANIFEST_CACHE.get(cacheKey);
+  if (RAW_MANIFEST_CACHE.has(uri)) {
+    const summary = summarizeManifest(RAW_MANIFEST_CACHE.get(uri), uri, lang);
+    MANIFEST_CACHE.set(cacheKey, summary);
+    return summary;
+  }
+  if (IN_FLIGHT.has(uri)) {
+    const rawOrError = await IN_FLIGHT.get(uri);
+    if (rawOrError?.__raw) {
+      const summary = summarizeManifest(rawOrError.__raw, uri, lang);
+      MANIFEST_CACHE.set(cacheKey, summary);
+      return summary;
+    }
+    return rawOrError;
+  }
 
   const promise = fetch(uri, { headers: { Accept: 'application/json' } })
     .then((res) => {
@@ -332,19 +463,22 @@ async function fetchManifestSummary(uri) {
       return res.json();
     })
     .then((json) => {
-      const summary = summarizeManifest(json, uri);
-      MANIFEST_CACHE.set(uri, summary);
+      RAW_MANIFEST_CACHE.set(uri, json);
       IN_FLIGHT.delete(uri);
-      return summary;
+      return { __raw: json };
     })
     .catch((err) => {
       IN_FLIGHT.delete(uri);
+      const isHttp = /^HTTP \d+/.test(err?.message || '');
+      const message = isHttp
+        ? `Unable to load manifest (${err.message}).`
+        : 'Unable to load manifest — the server may block browser access (CORS) or be unreachable.';
       return {
         uri,
         version: 'IIIF',
         label: uri,
-        summary: `Unable to load manifest (${err?.message || 'CORS or network error'}).`,
-        fullSummary: `Unable to load manifest (${err?.message || 'CORS or network error'}).`,
+        summary: message,
+        fullSummary: message,
         rights: 'Unavailable',
         rightsLabel: 'Unavailable',
         thumbnail: null,
@@ -359,7 +493,13 @@ async function fetchManifestSummary(uri) {
     });
 
   IN_FLIGHT.set(uri, promise);
-  return promise;
+  const result = await promise;
+  if (result?.__raw) {
+    const summary = summarizeManifest(result.__raw, uri, lang);
+    MANIFEST_CACHE.set(cacheKey, summary);
+    return summary;
+  }
+  return result;
 }
 
 function emitManifestSelect(target, data) {
@@ -419,7 +559,7 @@ let globalTemplate = null;
 
 class IiifManifestSummary extends HTMLElement {
   static get observedAttributes() {
-    return ['manifest', 'listen', 'hide-inspect', 'hide-copy', 'inspect-label', 'fields', 'metadata-fields', 'show-annotation-count', 'show-extensions', 'extensions', 'use-painting-thumbnail'];
+    return ['manifest', 'listen', 'lang', 'viewer', 'loading', 'hide-inspect', 'hide-copy', 'inspect-label', 'fields', 'metadata-fields', 'show-annotation-count', 'show-extensions', 'extensions', 'use-painting-thumbnail'];
   }
 
   static setTemplate(fn) {
@@ -431,12 +571,14 @@ class IiifManifestSummary extends HTMLElement {
     this.attachShadow({ mode: 'open' });
     this._data = null;
     this.template = null;
+    this.labels = null;
+    this._observer = null;
     this._onExternalSelect = this._onExternalSelect.bind(this);
   }
 
   connectedCallback() {
     const url = this.getAttribute('manifest');
-    if (url) this.load(url);
+    if (url) this._scheduleLoad(url);
 
     const listenEvent = this.getAttribute('listen');
     if (listenEvent) {
@@ -445,23 +587,55 @@ class IiifManifestSummary extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._disconnectObserver();
     const listenEvent = this.getAttribute('listen');
     if (listenEvent) {
       window.removeEventListener(listenEvent, this._onExternalSelect);
     }
   }
 
+  _disconnectObserver() {
+    if (this._observer) {
+      this._observer.disconnect();
+      this._observer = null;
+    }
+  }
+
+  _scheduleLoad(url) {
+    this._disconnectObserver();
+    if (this.getAttribute('loading') === 'lazy' && typeof IntersectionObserver === 'function') {
+      this._renderLoading();
+      this._observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            this._disconnectObserver();
+            this.load(url);
+          }
+        },
+        { rootMargin: '200px' },
+      );
+      this._observer.observe(this);
+      return;
+    }
+    this.load(url);
+  }
+
   attributeChangedCallback(name, oldVal, newVal) {
     if (oldVal === newVal || !this.isConnected) return;
     if (name === 'manifest' && newVal) {
-      this.load(newVal);
+      this._scheduleLoad(newVal);
+    } else if (name === 'lang') {
+      const url = this.getAttribute('manifest');
+      if (url) this.load(url);
+      else if (this._data && !this._loading) this._renderData();
     } else if (typeof (this.template || globalTemplate) !== 'function') {
       if (name === 'hide-inspect' || name === 'hide-copy') {
         updateActionVisibility(this.shadowRoot, name === 'hide-inspect' ? '.select-btn' : '.copy-uri', newVal !== null);
       } else if (name === 'inspect-label') {
         const button = this.shadowRoot.querySelector('.select-btn');
-        if (button) button.textContent = getInspectLabel(newVal);
-      } else if (['fields', 'metadata-fields', 'show-annotation-count', 'show-extensions', 'extensions', 'use-painting-thumbnail'].includes(name) && !this._loading) {
+        const ui = getUiLabels(this.getAttribute('lang'), this.labels);
+        if (button) button.textContent = getInspectLabel(newVal, ui.inspect);
+      } else if (['viewer', 'fields', 'metadata-fields', 'show-annotation-count', 'show-extensions', 'extensions', 'use-painting-thumbnail'].includes(name) && !this._loading) {
         this._renderData();
       }
     }
@@ -477,7 +651,8 @@ class IiifManifestSummary extends HTMLElement {
   async load(url) {
     this._loading = true;
     this._renderLoading();
-    this._data = await fetchManifestSummary(url);
+    const lang = this.getAttribute('lang') || 'en';
+    this._data = await fetchManifestSummary(url, { lang });
     this._loading = false;
     this._renderData();
   }
@@ -491,12 +666,34 @@ class IiifManifestSummary extends HTMLElement {
   }
 
   _renderLoading() {
+    const ui = getUiLabels(this.getAttribute('lang'), this.labels);
     this.shadowRoot.innerHTML = `
       <style>
         :host { display: block; font-family: system-ui, -apple-system, sans-serif; }
-        .box { padding: 14px; border: 1px solid #e4e4e7; border-radius: 0.5rem; font-size: 12px; color: #71717a; }
+        .skeleton-card { padding: 14px; border: 1px solid var(--iiif-border, #e4e4e7); border-radius: var(--iiif-radius, 0.5rem); background: var(--iiif-bg, #ffffff); }
+        @media (prefers-color-scheme: dark) { :host(:not([theme="light"])) .skeleton-card { background: #18181b; border-color: #3f3f46; } }
+        :host([theme="dark"]) .skeleton-card { background: #18181b; border-color: #3f3f46; }
+        .sk { background: rgba(127, 127, 127, 0.22); border-radius: 4px; animation: iiif-pulse 1.4s ease-in-out infinite; }
+        .sk-row { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .sk-body { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+        .sk-thumb { width: 56px; height: 56px; flex-shrink: 0; }
+        .sk-lines { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        @keyframes iiif-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
       </style>
-      <div class="box">Loading IIIF manifest summary…</div>
+      <div class="skeleton-card" role="status" aria-busy="true">
+        <span class="sr-only">${this._esc(ui.loading)}</span>
+        <div class="sk-row"><div class="sk" style="width: 52px; height: 16px;"></div><div class="sk" style="width: 78px; height: 14px;"></div></div>
+        <div class="sk-body">
+          <div class="sk sk-thumb"></div>
+          <div class="sk-lines">
+            <div class="sk" style="width: 75%; height: 16px;"></div>
+            <div class="sk" style="width: 55%; height: 12px;"></div>
+          </div>
+        </div>
+        <div class="sk" style="width: 100%; height: 12px; margin-bottom: 6px;"></div>
+        <div class="sk" style="width: 82%; height: 12px;"></div>
+      </div>
     `;
   }
 
@@ -510,6 +707,8 @@ class IiifManifestSummary extends HTMLElement {
       return;
     }
 
+    const ui = getUiLabels(this.getAttribute('lang'), this.labels);
+    const viewerUrl = !d.error ? buildViewerUrl(this.getAttribute('viewer'), d.uri) : null;
     const { fields, metadata, extensions } = getCardOptions(this, d);
     const show = (field) => fields.has(field);
     const thumbnail = d.thumbnail || (this.hasAttribute('use-painting-thumbnail') && d.paintingThumbnail);
@@ -568,8 +767,9 @@ class IiifManifestSummary extends HTMLElement {
         .footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--iiif-border); padding-top: 8px; margin-top: 8px; font-size: 11px; }
         .rights { display: inline-block; max-width: 100%; box-sizing: border-box; padding: 2px 6px; border: 1px solid var(--iiif-border); border-radius: 4px; background: var(--iiif-surface); color: var(--iiif-fg); font-weight: 500; overflow-wrap: anywhere; }
         .btns { display: flex; gap: 6px; }
-        button { font-size: 11px; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--iiif-border); background: transparent; color: inherit; cursor: pointer; }
-        button:hover { background: var(--iiif-surface); }
+        button, .action-link { font-size: 11px; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--iiif-border); background: transparent; color: inherit; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+        button:hover, .action-link:hover { background: var(--iiif-surface); }
+        .error-link { display: inline-block; margin-top: 4px; font-size: 11px; color: var(--iiif-accent); text-underline-offset: 2px; }
         .thumb-button { padding: 0; border: 0; background: transparent; border-radius: 4px; }
         .thumb-button:hover { background: transparent; }
         .lightbox {
@@ -588,7 +788,7 @@ class IiifManifestSummary extends HTMLElement {
       <div part="card" class="card">
         ${show('version') || show('canvas-count') ? `<div part="header" class="top">
           ${show('version') ? `<span part="badge" class="badge">${this._esc(d.version)}</span>` : ''}
-          ${show('canvas-count') ? `<span part="canvases" class="canvases">${d.canvasCount} canvas(es)</span>` : ''}
+          ${show('canvas-count') ? `<span part="canvases" class="canvases">${d.canvasCount} ${this._esc(ui.canvases)}</span>` : ''}
         </div>` : ''}
         ${show('label') || (show('thumbnail') && thumbnail) ? `<div class="body">
           ${show('thumbnail') && thumbnail ? `<button type="button" class="thumb-button" data-open-lightbox aria-label="View larger thumbnail"><img part="thumb" class="thumb" src="${this._esc(thumbnail)}" alt=""></button>` : ''}
@@ -597,9 +797,10 @@ class IiifManifestSummary extends HTMLElement {
           </div>` : ''}
         </div>` : ''}
         ${(show('summary') || d.error) && d.summary ? `<p part="summary" class="summary">${this._esc(d.summary)}</p>` : ''}
-        ${(show('summary') || d.error) && d.fullSummary && d.fullSummary !== d.summary ? '<button type="button" class="summary-toggle" aria-expanded="false">Read more</button>' : ''}
-        ${show('annotation-count') && this.hasAttribute('show-annotation-count') && d.annotationCount != null ? `<div part="annotation-count" class="extra-info">Embedded annotations: ${d.annotationCount}</div>` : ''}
-        ${show('extensions') && this.hasAttribute('show-extensions') && !d.error ? `<div part="extensions" class="extra-info">Extensions / additional contexts: ${extensions.length ? extensions.map(({ value, label }) => `<span title="${this._esc(value)}">${this._esc(label)}</span>`).join(', ') : 'None declared'}</div>` : ''}
+        ${d.error && /^https?:\/\//i.test(d.uri || '') ? `<a class="error-link" href="${this._esc(d.uri)}" target="_blank" rel="noopener noreferrer">${this._esc(ui.openManifest)} ↗</a>` : ''}
+        ${(show('summary') || d.error) && d.fullSummary && d.fullSummary !== d.summary ? `<button type="button" class="summary-toggle" aria-expanded="false">${this._esc(ui.readMore)}</button>` : ''}
+        ${show('annotation-count') && this.hasAttribute('show-annotation-count') && d.annotationCount != null ? `<div part="annotation-count" class="extra-info">${this._esc(ui.embeddedAnnotations)}: ${d.annotationCount}</div>` : ''}
+        ${show('extensions') && this.hasAttribute('show-extensions') && !d.error ? `<div part="extensions" class="extra-info">${this._esc(ui.extensions)}: ${extensions.length ? extensions.map(({ value, label }) => `<span title="${this._esc(value)}">${this._esc(label)}</span>`).join(', ') : this._esc(ui.noneDeclared)}</div>` : ''}
         ${
           show('metadata') && metadata?.length
             ? `<div part="meta" class="meta">${metadata
@@ -608,15 +809,16 @@ class IiifManifestSummary extends HTMLElement {
             : ''
         }
         <div class="footer">
-          ${show('rights') ? `<span part="rights" class="rights" title="${this._esc(d.rights)}">Rights: ${this._esc(d.rightsLabel || d.rights)}</span>` : ''}
+          ${show('rights') ? `<span part="rights" class="rights" title="${this._esc(d.rights)}">${this._esc(ui.rights)}: ${this._esc(d.rightsLabel || d.rights)}</span>` : ''}
           <div class="btns">
-            <button type="button" class="copy-uri" data-uri="${this._esc(d.uri)}"${this.hasAttribute('hide-copy') ? ' hidden style="display: none"' : ''}>Copy URI</button>
-            <button type="button" class="select-btn"${this.hasAttribute('hide-inspect') ? ' hidden style="display: none"' : ''}>${this._esc(getInspectLabel(this.getAttribute('inspect-label')))}</button>
+            ${viewerUrl ? `<a class="action-link viewer-link" href="${this._esc(viewerUrl)}" target="_blank" rel="noopener noreferrer">${this._esc(ui.openInViewer)} ↗</a>` : ''}
+            <button type="button" class="copy-uri" data-uri="${this._esc(d.uri)}"${this.hasAttribute('hide-copy') ? ' hidden style="display: none"' : ''}>${this._esc(ui.copyUri)}</button>
+            <button type="button" class="select-btn"${this.hasAttribute('hide-inspect') ? ' hidden style="display: none"' : ''}>${this._esc(getInspectLabel(this.getAttribute('inspect-label'), ui.inspect))}</button>
           </div>
         </div>
       </div>
       ${show('thumbnail') && thumbnail ? `<dialog class="lightbox" aria-label="Larger manifest thumbnail">
-        <button type="button" class="lightbox-close" data-close-lightbox aria-label="Close">Close</button>
+        <button type="button" class="lightbox-close" data-close-lightbox aria-label="${this._esc(ui.close)}">${this._esc(ui.close)}</button>
         <img class="lightbox-image" src="${this._esc(thumbnail)}" alt="${this._esc(d.label)}">
       </dialog>` : ''}
     `;
@@ -626,7 +828,7 @@ class IiifManifestSummary extends HTMLElement {
       const expanded = button.getAttribute('aria-expanded') === 'true';
       this.shadowRoot.querySelector('.summary').textContent = expanded ? d.summary : d.fullSummary;
       button.setAttribute('aria-expanded', String(!expanded));
-      button.textContent = expanded ? 'Read more' : 'Read less';
+      button.textContent = expanded ? ui.readMore : ui.readLess;
     });
 
     const lightbox = this.shadowRoot.querySelector('.lightbox');
@@ -649,9 +851,9 @@ class IiifManifestSummary extends HTMLElement {
       const btn = e.currentTarget;
       const ok = await copyTextToClipboard(btn.getAttribute('data-uri') || '');
       if (ok) {
-        btn.textContent = 'Copied';
+        btn.textContent = ui.copied;
         setTimeout(() => {
-          btn.textContent = 'Copy URI';
+          btn.textContent = ui.copyUri;
         }, 1200);
       }
     });
@@ -668,7 +870,7 @@ if (!customElements.get('iiif-manifest-summary')) {
 
 class IiifManifestSummaryTailwind extends HTMLElement {
   static get observedAttributes() {
-    return ['hide-inspect', 'hide-copy', 'inspect-label', 'fields', 'metadata-fields', 'show-annotation-count', 'show-extensions', 'extensions', 'use-painting-thumbnail'];
+    return ['manifest', 'card-class', 'lang', 'viewer', 'loading', 'hide-inspect', 'hide-copy', 'inspect-label', 'fields', 'metadata-fields', 'show-annotation-count', 'show-extensions', 'extensions', 'use-painting-thumbnail'];
   }
 
   static classes = {
@@ -682,6 +884,8 @@ class IiifManifestSummaryTailwind extends HTMLElement {
     super();
     this._data = null;
     this._initialized = false;
+    this.labels = null;
+    this._observer = null;
     this._onExternalSelect = this._onExternalSelect.bind(this);
   }
 
@@ -689,7 +893,7 @@ class IiifManifestSummaryTailwind extends HTMLElement {
     if (this._initialized) return;
     this._initialized = true;
     const url = this.getAttribute('manifest');
-    if (url) this.load(url);
+    if (url) this._scheduleLoad(url);
 
     const listenEvent = this.getAttribute('listen');
     if (listenEvent) {
@@ -698,20 +902,54 @@ class IiifManifestSummaryTailwind extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._disconnectObserver();
     const listenEvent = this.getAttribute('listen');
     if (listenEvent) {
       window.removeEventListener(listenEvent, this._onExternalSelect);
     }
   }
 
+  _disconnectObserver() {
+    if (this._observer) {
+      this._observer.disconnect();
+      this._observer = null;
+    }
+  }
+
+  _scheduleLoad(url) {
+    this._disconnectObserver();
+    if (this.getAttribute('loading') === 'lazy' && typeof IntersectionObserver === 'function') {
+      this._renderLoading();
+      this._observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            this._disconnectObserver();
+            this.load(url);
+          }
+        },
+        { rootMargin: '200px' },
+      );
+      this._observer.observe(this);
+      return;
+    }
+    this.load(url);
+  }
+
   attributeChangedCallback(name, oldVal, newVal) {
     if (oldVal === newVal) return;
-    if (name === 'hide-inspect' || name === 'hide-copy') {
+    if (name === 'manifest' && newVal) {
+      if (this.isConnected) this._scheduleLoad(newVal);
+    } else if (name === 'lang') {
+      const url = this.getAttribute('manifest');
+      if (url && this.isConnected) this.load(url);
+      else if (this._data && !this._loading) this._renderData();
+    } else if (name === 'hide-inspect' || name === 'hide-copy') {
       updateActionVisibility(this, name === 'hide-inspect' ? '[data-iiif-select]' : '[data-iiif-copy]', newVal !== null);
     } else if (name === 'inspect-label') {
       const button = this.querySelector('[data-iiif-select]');
-      if (button) button.textContent = getInspectLabel(newVal);
-    } else if (['fields', 'metadata-fields', 'show-annotation-count', 'show-extensions', 'extensions', 'use-painting-thumbnail'].includes(name) && !this._loading) {
+      const ui = getUiLabels(this.getAttribute('lang'), this.labels);
+      if (button) button.textContent = getInspectLabel(newVal, ui.inspect);
+    } else if (['card-class', 'viewer', 'fields', 'metadata-fields', 'show-annotation-count', 'show-extensions', 'extensions', 'use-painting-thumbnail'].includes(name) && !this._loading) {
       this._renderData();
     }
   }
@@ -723,11 +961,36 @@ class IiifManifestSummaryTailwind extends HTMLElement {
     }
   }
 
+  _renderLoading() {
+    const c = IiifManifestSummaryTailwind.classes;
+    const ui = getUiLabels(this.getAttribute('lang'), this.labels);
+    this.innerHTML = `
+      <div class="${c.card} animate-pulse space-y-3" role="status" aria-busy="true">
+        <span class="sr-only">${this._esc(ui.loading)}</span>
+        <div class="flex items-center justify-between">
+          <div class="h-4 w-14 rounded bg-zinc-200 dark:bg-zinc-800"></div>
+          <div class="h-3 w-20 rounded bg-zinc-200 dark:bg-zinc-800"></div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="h-14 w-14 shrink-0 rounded bg-zinc-200 dark:bg-zinc-800"></div>
+          <div class="flex-1 space-y-2">
+            <div class="h-4 w-3/4 rounded bg-zinc-200 dark:bg-zinc-800"></div>
+            <div class="h-3 w-1/2 rounded bg-zinc-200 dark:bg-zinc-800"></div>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="h-3 w-full rounded bg-zinc-200 dark:bg-zinc-800"></div>
+          <div class="h-3 w-5/6 rounded bg-zinc-200 dark:bg-zinc-800"></div>
+        </div>
+      </div>
+    `;
+  }
+
   async load(url) {
     this._loading = true;
-    const c = IiifManifestSummaryTailwind.classes;
-    this.innerHTML = `<div class="${c.card} text-xs text-zinc-500 dark:text-zinc-400 animate-pulse">Loading IIIF manifest summary…</div>`;
-    this._data = await fetchManifestSummary(url);
+    this._renderLoading();
+    const lang = this.getAttribute('lang') || 'en';
+    this._data = await fetchManifestSummary(url, { lang });
     this._loading = false;
     this._renderData();
   }
@@ -744,6 +1007,8 @@ class IiifManifestSummaryTailwind extends HTMLElement {
     const d = this._data;
     if (!d) return;
     const c = IiifManifestSummaryTailwind.classes;
+    const ui = getUiLabels(this.getAttribute('lang'), this.labels);
+    const viewerUrl = !d.error ? buildViewerUrl(this.getAttribute('viewer'), d.uri) : null;
     const { fields, metadata, extensions } = getCardOptions(this, d);
     const show = (field) => fields.has(field);
     const thumbnail = d.thumbnail || (this.hasAttribute('use-painting-thumbnail') && d.paintingThumbnail);
@@ -753,7 +1018,7 @@ class IiifManifestSummaryTailwind extends HTMLElement {
       <div class="${cardClass}">
         ${show('version') || show('canvas-count') ? `<div class="flex items-center justify-between gap-2 mb-2">
           ${show('version') ? `<span class="inline-flex items-center rounded bg-sky-700 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">${this._esc(d.version)}</span>` : ''}
-          ${show('canvas-count') ? `<span class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">${d.canvasCount} canvas(es)</span>` : ''}
+          ${show('canvas-count') ? `<span class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">${d.canvasCount} ${this._esc(ui.canvases)}</span>` : ''}
         </div>` : ''}
 
         ${show('label') || (show('thumbnail') && thumbnail) ? `<div class="flex items-start gap-3">
@@ -766,9 +1031,10 @@ class IiifManifestSummaryTailwind extends HTMLElement {
         </div>` : ''}
 
         ${(show('summary') || d.error) && d.summary ? `<p class="mt-2 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">${this._esc(d.summary)}</p>` : ''}
-        ${(show('summary') || d.error) && d.fullSummary && d.fullSummary !== d.summary ? `<button type="button" data-iiif-summary-toggle aria-expanded="false" class="${c.btn} mt-1">Read more</button>` : ''}
-        ${show('annotation-count') && this.hasAttribute('show-annotation-count') && d.annotationCount != null ? `<div class="mt-2 break-words text-xs">Embedded annotations: ${d.annotationCount}</div>` : ''}
-        ${show('extensions') && this.hasAttribute('show-extensions') && !d.error ? `<div class="mt-2 break-words text-xs">Extensions / additional contexts: ${extensions.length ? extensions.map(({ value, label }) => `<span title="${this._esc(value)}">${this._esc(label)}</span>`).join(', ') : 'None declared'}</div>` : ''}
+        ${d.error && /^https?:\/\//i.test(d.uri || '') ? `<a href="${this._esc(d.uri)}" target="_blank" rel="noopener noreferrer" class="mt-1.5 inline-block text-xs font-medium text-sky-700 dark:text-sky-400 underline">${this._esc(ui.openManifest)} ↗</a>` : ''}
+        ${(show('summary') || d.error) && d.fullSummary && d.fullSummary !== d.summary ? `<button type="button" data-iiif-summary-toggle aria-expanded="false" class="${c.btn} mt-1">${this._esc(ui.readMore)}</button>` : ''}
+        ${show('annotation-count') && this.hasAttribute('show-annotation-count') && d.annotationCount != null ? `<div class="mt-2 break-words text-xs">${this._esc(ui.embeddedAnnotations)}: ${d.annotationCount}</div>` : ''}
+        ${show('extensions') && this.hasAttribute('show-extensions') && !d.error ? `<div class="mt-2 break-words text-xs">${this._esc(ui.extensions)}: ${extensions.length ? extensions.map(({ value, label }) => `<span title="${this._esc(value)}">${this._esc(label)}</span>`).join(', ') : this._esc(ui.noneDeclared)}</div>` : ''}
 
         ${
           show('metadata') && metadata?.length
@@ -782,15 +1048,16 @@ class IiifManifestSummaryTailwind extends HTMLElement {
         }
 
         <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 dark:border-zinc-800 pt-2 text-[11px]">
-          ${show('rights') ? `<span class="inline-block max-w-full break-words rounded border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 font-medium text-zinc-800 dark:text-zinc-200" title="${this._esc(d.rights)}">Rights: ${this._esc(d.rightsLabel || d.rights)}</span>` : ''}
+          ${show('rights') ? `<span class="inline-block max-w-full break-words rounded border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 font-medium text-zinc-800 dark:text-zinc-200" title="${this._esc(d.rights)}">${this._esc(ui.rights)}: ${this._esc(d.rightsLabel || d.rights)}</span>` : ''}
           <div class="flex items-center gap-1.5">
-            <button type="button" data-iiif-copy data-uri="${this._esc(d.uri)}" class="${c.btn}"${this.hasAttribute('hide-copy') ? ' hidden style="display: none"' : ''}>Copy URI</button>
-            <button type="button" data-iiif-select class="${c.btn}"${this.hasAttribute('hide-inspect') ? ' hidden style="display: none"' : ''}>${this._esc(getInspectLabel(this.getAttribute('inspect-label')))}</button>
+            ${viewerUrl ? `<a href="${this._esc(viewerUrl)}" target="_blank" rel="noopener noreferrer" data-iiif-viewer class="${c.btn} inline-flex items-center">${this._esc(ui.openInViewer)} ↗</a>` : ''}
+            <button type="button" data-iiif-copy data-uri="${this._esc(d.uri)}" class="${c.btn}"${this.hasAttribute('hide-copy') ? ' hidden style="display: none"' : ''}>${this._esc(ui.copyUri)}</button>
+            <button type="button" data-iiif-select class="${c.btn}"${this.hasAttribute('hide-inspect') ? ' hidden style="display: none"' : ''}>${this._esc(getInspectLabel(this.getAttribute('inspect-label'), ui.inspect))}</button>
           </div>
         </div>
       </div>
       ${show('thumbnail') && thumbnail ? `<dialog data-iiif-lightbox aria-label="Larger manifest thumbnail" class="w-[min(90vw,900px)] max-h-[90vh] rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 text-zinc-900 dark:text-zinc-100 backdrop:bg-black/75">
-        <button type="button" data-close-lightbox aria-label="Close" class="${c.btn} float-right mb-2">Close</button>
+        <button type="button" data-close-lightbox aria-label="${this._esc(ui.close)}" class="${c.btn} float-right mb-2">${this._esc(ui.close)}</button>
         <img src="${this._esc(thumbnail)}" alt="${this._esc(d.label)}" class="block h-auto max-h-[calc(90vh-52px)] w-full object-contain">
       </dialog>` : ''}
     `;
@@ -800,7 +1067,7 @@ class IiifManifestSummaryTailwind extends HTMLElement {
       const expanded = button.getAttribute('aria-expanded') === 'true';
       button.previousElementSibling.textContent = expanded ? d.summary : d.fullSummary;
       button.setAttribute('aria-expanded', String(!expanded));
-      button.textContent = expanded ? 'Read more' : 'Read less';
+      button.textContent = expanded ? ui.readMore : ui.readLess;
     });
 
     const lightbox = this.querySelector('[data-iiif-lightbox]');
@@ -823,9 +1090,9 @@ class IiifManifestSummaryTailwind extends HTMLElement {
       const btn = e.currentTarget;
       const ok = await copyTextToClipboard(btn.getAttribute('data-uri') || '');
       if (ok) {
-        btn.textContent = 'Copied';
+        btn.textContent = ui.copied;
         setTimeout(() => {
-          btn.textContent = 'Copy URI';
+          btn.textContent = ui.copyUri;
         }, 1200);
       }
     });
@@ -840,14 +1107,97 @@ if (!customElements.get('iiif-manifest-summary-tw')) {
   customElements.define('iiif-manifest-summary-tw', IiifManifestSummaryTailwind);
 }
 
+const PASSTHROUGH_ATTRS = [
+  'theme',
+  'lang',
+  'loading',
+  'viewer',
+  'card-class',
+  'hide-inspect',
+  'hide-copy',
+  'inspect-label',
+  'fields',
+  'metadata-fields',
+  'show-annotation-count',
+  'show-extensions',
+  'extensions',
+  'use-painting-thumbnail',
+];
+
+class IiifManifestList extends HTMLElement {
+  static get observedAttributes() {
+    return ['manifests', 'collection', 'variant', ...PASSTHROUGH_ATTRS];
+  }
+
+  connectedCallback() {
+    this._render();
+  }
+
+  attributeChangedCallback(name, oldVal, newVal) {
+    if (oldVal === newVal || !this.isConnected) return;
+    this._render();
+  }
+
+  async _render() {
+    const collectionUrl = (this.getAttribute('collection') || '').trim();
+    const rawManifests = (this.getAttribute('manifests') || '').trim();
+    let urls = rawManifests
+      ? rawManifests.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean)
+      : [];
+
+    if (collectionUrl) {
+      try {
+        const fromCollection = await fetchCollectionManifests(collectionUrl);
+        urls = [...new Set([...urls, ...fromCollection])];
+      } catch {
+        this.innerHTML = `<p role="alert">Unable to load IIIF collection: ${collectionUrl.replace(/</g, '&lt;')}</p>`;
+        return;
+      }
+    }
+
+    const tag = this.getAttribute('variant') === 'tailwind'
+      ? 'iiif-manifest-summary-tw'
+      : 'iiif-manifest-summary';
+
+    const grid = document.createElement('div');
+    grid.style.display = 'grid';
+    grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(280px, 1fr))';
+    grid.style.gap = '1rem';
+
+    for (const url of urls) {
+      const card = document.createElement(tag);
+      for (const attr of PASSTHROUGH_ATTRS) {
+        if (this.hasAttribute(attr)) {
+          card.setAttribute(attr, this.getAttribute(attr) ?? '');
+        }
+      }
+      card.setAttribute('manifest', url);
+      grid.appendChild(card);
+    }
+
+    this.innerHTML = '';
+    this.appendChild(grid);
+  }
+}
+
+if (!customElements.get('iiif-manifest-list')) {
+  customElements.define('iiif-manifest-list', IiifManifestList);
+}
+
 window.IiifManifestSummaryLib = {
     summarizeManifest,
     seedManifest,
     clearManifestCache,
     fetchManifestSummary,
+    extractCollectionManifests,
+    fetchCollectionManifests,
+    buildViewerUrl,
+    getUiLabels,
+    UI_LABELS,
     emitManifestSelect,
     copyTextToClipboard,
     IiifManifestSummary,
-    IiifManifestSummaryTailwind
+    IiifManifestSummaryTailwind,
+    IiifManifestList
   };
 })();
